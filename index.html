@@ -457,9 +457,11 @@ function speak(){
  const b=$('spk');if(!('speechSynthesis' in window)){$('speech').textContent='มือถือเครื่องนี้ยังอ่านออกเสียงไม่ได้นะเมี้ยว';return}
  if(speechSynthesis.speaking){speechSynthesis.cancel();b.setAttribute('aria-pressed','false');return}
  const x=window._x;if(!x)return;const [pl]=pmBand(x.pm);
- const txt=`อากาศที่${PLACES[place].name}ตอนนี้ ${r0(x.cur.temperature_2m)} องศา ${condOf(x.cur.weather_code,!!x.cur.is_day)} โอกาสฝนวันนี้ ${x.rainToday} เปอร์เซ็นต์ ฝุ่นพีเอ็มสองจุดห้า ${x.pm??'ไม่ทราบ'} ${pl}. ${$('speech').textContent.replace(/\n/g,' ')}`;
- const say=txt.replace(/(\d+(?:\.\d+)?)\s*°?\s*[–—-]\s*(\d+(?:\.\d+)?)/g,'$1 ถึง $2').replace(/°/g,' องศา').replace(/%/g,' เปอร์เซ็นต์').replace(/µg\/m³/g,'').replace(/[·•]/g,', ').replace(/(\d{1,2}):(\d{2})/g,(m,h,mm)=>`${+h} นาฬิกา${mm==='00'?'':' '+(+mm)+' นาที'}`).replace(/\bUV\b/g,'ยูวี').replace(/PM2\.5/gi,'พีเอ็มสองจุดห้า');
- const u=new SpeechSynthesisUtterance(say);u.lang='th-TH';u.rate=1;const v=speechSynthesis.getVoices().find(v=>/^th/i.test(v.lang));if(v)u.voice=v;
+ const pmSay=x.pm==null?'ไม่รู้เลยค่า':x.pm>75?`${x.pm} เยอะมากๆ เลย ใส่หน้ากากด้วยน้า`:x.pm>37.5?`${x.pm} เริ่มเยอะแล้วน้า ใส่หน้ากากหน่อยนะคะ`:`${x.pm} ${pl}ค่ะ`;
+ const txt=`เมี้ยว~ Titan มารายงานอากาศที่${PLACES[place].name}น้า ตอนนี้ ${r0(x.cur.temperature_2m)} องศา ${condOf(x.cur.weather_code,!!x.cur.is_day)}ค่ะ วันนี้โอกาสฝน ${x.rainToday} เปอร์เซ็นต์${x.rainToday>=50?' พกร่มไปด้วยน้า':''} ฝุ่นพีเอ็มสองจุดห้า ${pmSay}. ${$('speech').textContent.replace(/\n/g,' ')} เมี้ยว~`;
+ const say=txt.replace(/~/g,'').replace(/(\d+(?:\.\d+)?)\s*°?\s*[–—-]\s*(\d+(?:\.\d+)?)/g,'$1 ถึง $2').replace(/°/g,' องศา').replace(/%/g,' เปอร์เซ็นต์').replace(/µg\/m³/g,'').replace(/[·•]/g,', ').replace(/(\d{1,2}):(\d{2})/g,(m,h,mm)=>`${+h} นาฬิกา${mm==='00'?'':' '+(+mm)+' นาที'}`).replace(/\bUV\b/g,'ยูวี').replace(/PM2\.5/gi,'พีเอ็มสองจุดห้า');
+ const u=new SpeechSynthesisUtterance(say);u.lang='th-TH';u.rate=1.06;u.pitch=1.75;u.volume=1;
+ const vs=speechSynthesis.getVoices().filter(v=>/^th/i.test(v.lang)),score=v=>(/premium/i.test(v.name)?4:0)+(/enhanced|ปรับปรุง|natural|neural/i.test(v.name)?3:0)+(/kanya|narisa|premwadee|female|หญิง/i.test(v.name)?2:0)+(v.localService?1:0);vs.sort((a,b)=>score(b)-score(a));if(vs[0])u.voice=vs[0];
  u.onend=u.onerror=()=>b.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');speechSynthesis.speak(u);
 }
 
