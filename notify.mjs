@@ -2,7 +2,10 @@
 // MODE=morning | evening (ถ้าไม่ระบุ ดูจากเวลาไทย: ก่อนเที่ยง = morning)
 const TOPIC = process.env.NTFY_TOPIC || 'akard-titan-qm77z98ijhkx';
 const APP = 'https://patthaweesaw-pixel.github.io/akard/';
-const PLACES = { home: { name: 'ท่าอิฐ', lat: 13.902, lon: 100.482 }, work: { name: 'บ้านใหม่', lat: 13.912, lon: 100.544 } };
+const PLACES = { home: { name: 'ท่าอิฐ', lat: 13.902, lon: 100.482 }, work: { name: 'บ้านใหม่', lat: 13.912, lon: 100.544 }, school: { name: 'สวนใหญ่', lat: 13.8365, lon: 100.4989 } };
+// School: จันทร์–ศุกร์ ไปส่ง 07:30 ไปรับ 16:00
+const SCHOOL = { drop: 7, dropLabel: '07:30', pick: 16, pickLabel: '16:00' };
+const isSchoolDay = () => { const d = new Date(Date.now() + 7 * 3600e3).getUTCDay(); return d >= 1 && d <= 5; };
 const DRY = process.env.DRY_RUN === '1';
 
 const bkkNow = () => new Date(Date.now() + 7 * 3600e3); // ใช้ getUTC* เป็นเวลาไทย
@@ -54,7 +57,8 @@ const IMG = n => `${APP}titan-${n}.png`;
 async function main() {
   const now = bkkNow(), hour = now.getUTCHours();
   const mode = process.env.MODE || (hour < 12 ? 'morning' : 'evening');
-  const [H, W, Q] = await Promise.all([place('home'), place('work'), water()]);
+  const [H, W, S, Q] = await Promise.all([place('home'), place('work'), place('school').catch(() => null), water()]);
+  const school = S && isSchoolDay() ? S : null;
   const test = process.env.TEST_PREFIX ? ' (ทดสอบ)' : '';
   let title, lines = [], urgent = false, mood = 'clear';
   const waterBad = Q && (Q.now >= 1500 || Q.diff >= 300);
@@ -62,9 +66,9 @@ async function main() {
   const code = H.code;
 
   if (mode === 'morning') {
-    const day = H.range(7, 18), dayW = W.range(7, 18);
-    const rainMax = Math.max(...day.map(x => x.p), ...dayW.map(x => x.p));
-    const pms = [H.pmNow, H.at(7)?.pm, H.at(17)?.pm, W.at(17)?.pm].filter(v => v != null);
+    const day = H.range(7, 18), dayW = W.range(7, 18), dayS = school ? school.range(7, 8) : [];
+    const rainMax = Math.max(...day.map(x => x.p), ...dayW.map(x => x.p), ...dayS.map(x => x.p));
+    const pms = [...H.range(6, 18).map(x => x.pm), school?.at(SCHOOL.drop)?.pm].filter(v => v != null);
     const pmMax = pms.length ? Math.max(...pms) : null;
     const hiIdx = Math.max(...day.map(x => heatIndex(x.t, x.rh)));
     const rain = rainMax >= 50, dust = pmMax != null && pmMax > 37.5, hot = hiIdx >= 41 || H.uvMax >= 9;
@@ -74,7 +78,7 @@ async function main() {
     if (H.cold) todo.push(['🧣', 'หยิบเสื้อแขนยาว']);
     if (hot && !rain) todo.push(['🕶', hiIdx >= 42 ? 'ร้อนจัด ดื่มน้ำบ่อยๆ' : 'ทาครีมกันแดด']);
     title = todo.length ? `${todo.map(t => t[0]).join('')} ${todo.map(t => t[1]).join(' + ')}นะเมี้ยว` : '✨ ฟ้าดี ฝุ่นน้อย ลุยได้เลยเมี้ยว!';
-    lines.push(`${sky(code)} ${H.lo}–${H.hi}° · ฝน ${rainMax}%${fmtWindow([...day, ...dayW])} · ฝุ่น ${dot(H.pmNow)} ${H.pmNow ?? '-'}`);
+    lines.push(`${sky(rainMax >= 50 ? code : Math.min(code, 3))} ${H.lo}° ถึง ${H.hi}° · ฝน ${rainMax}%${fmtWindow([...day, ...dayW, ...dayS])} · ฝุ่นสูงสุด ${dot(pmMax)} ${pmMax ?? '-'}`);
     const a7 = H.at(7), a17 = W.at(17);
     if (H.cold) lines.push(`🧣 ลมหนาวมาแล้ว! ต่ำสุด ${H.cold.min}° เย็นลง ${H.cold.drop}°`);
     if (waterLine) lines.push(waterLine);
@@ -82,9 +86,9 @@ async function main() {
     mood = code >= 95 ? 'storm' : rain && dust ? 'raindust' : rain ? 'rain' : dust ? 'dust' : H.cold ? 'cold' : hot ? 'hot' : 'clear';
     urgent = rainMax >= 70 || (pmMax ?? 0) > 75;
   } else {
-    const eveW = W.range(16, 19), eveH = H.range(16, 19);
-    const rainMax = Math.max(...eveW.map(x => x.p), ...eveH.map(x => x.p));
-    const pmMax = Math.max(...[...eveW, ...eveH].map(x => x.pm ?? 0));
+    const eveW = W.range(16, 19), eveH = H.range(16, 19), eveS = school ? school.range(SCHOOL.pick, SCHOOL.pick + 1) : [];
+    const rainMax = Math.max(...eveW.map(x => x.p), ...eveH.map(x => x.p), ...eveS.map(x => x.p));
+    const pmMax = Math.max(...[...eveW, ...eveH, ...eveS].map(x => x.pm ?? 0));
     const rain = rainMax >= 50 || W.soon != null, dust = pmMax > 37.5;
     title = rain && dust ? '☔😷 ขากลับทั้งฝนทั้งฝุ่น กางร่ม + ใส่หน้ากากนะเมี้ยว'
       : rain ? (W.soon != null ? `☔ ฝนจะมาใน ~${W.soon || 0} นาที กางร่มให้พร้อมนะเมี้ยว` : '☔ ขากลับมีฝน กางร่มให้พร้อมนะเมี้ยว')
@@ -92,6 +96,8 @@ async function main() {
       : '🌙 ขากลับฟ้าโปร่ง ฝุ่นน้อย กลับบ้านสบายๆ นะเมี้ยว';
     if (W.soon === 0) title = '🌧 ฝนตกอยู่ที่บ้านใหม่ กางร่มก่อนออกนะเมี้ยว';
     const w17 = W.at(17), h18 = H.at(18);
+    const sp = school?.at(SCHOOL.pick);
+    if (sp) lines.push(`🏫 รับโรงเรียน ${SCHOOL.pickLabel} · ฝน ${sp.p}% · ฝุ่น ${dot(sp.pm)} ${sp.pm ?? '-'}`);
     lines.push(`🏢 ออกจากที่ทำงาน 17:00 · ฝน ${w17?.p ?? '-'}% · ฝุ่น ${dot(w17?.pm)} ${w17?.pm ?? '-'}`);
     if (waterLine) lines.push(waterLine);
     lines.push(`เดินทางปลอดภัยนะ ✦${test}`);
@@ -106,7 +112,7 @@ async function main() {
   let png = null;
   try {
     const { renderPNG } = await import('./card.mjs');
-    const card = buildCard(mode, H, W, mood, test);
+    const card = buildCard(mode, H, W, school, mood, test);
     console.log(JSON.stringify(card));
     png = renderPNG(card);
     if (DRY) { (await import('node:fs')).writeFileSync(`card-${mode}.png`, png); }
@@ -134,16 +140,16 @@ const hh = h => String(h).padStart(2, '0') + ':00';
 const pmAdvice = v => v > 75 ? 'ใส่ N95 เลี่ยงอยู่กลางแจ้งนานๆ' : v > 37.5 ? 'ใส่หน้ากากตอนเดินทาง' : v > 25 ? 'ไม่ต้องใส่หน้ากากก็ได้' : 'อากาศสะอาด หายใจได้เต็มปอด';
 const when = h => h < 12 ? 'ช่วงเช้า' : h < 15 ? 'ช่วงเที่ยง' : h < 18 ? 'ช่วงบ่าย' : 'ช่วงค่ำ';
 
-function buildCard(mode, H, W, mood, test) {
+function buildCard(mode, H, W, S, mood, test) {
   const now = bkkNow();
   const hours = [];
-  for (let h = 0; h < 24; h++) { const a = H.at(h), b = W.at(h); hours.push({ h, p: Math.max(a?.p ?? 0, b?.p ?? 0) }); }
+  for (let h = 0; h < 24; h++) { const a = H.at(h), b = W.at(h), c = S?.at(h); hours.push({ h, p: Math.max(a?.p ?? 0, b?.p ?? 0, c?.p ?? 0) }); }
   const span = mode === 'morning' ? [6, 21] : [15, 21];
   const inSpan = hours.filter(x => x.h >= span[0] && x.h <= span[1]);
   const rainMax = Math.max(...inSpan.map(x => x.p));
   const first = inSpan.find(x => x.p >= 50);
   const startLabel = first ? `เริ่ม ~${hh(first.h)}` : rainMax < 20 ? 'ไม่มีฝน' : 'ฝนเล็กน้อย';
-  const pmRows = (mode === 'morning' ? H.range(6, 18) : [...W.range(16, 18), ...H.range(18, 20)]).filter(x => x.pm != null);
+  const pmRows = (mode === 'morning' ? [...H.range(6, 18), ...(S ? S.range(SCHOOL.drop, SCHOOL.drop) : [])] : [...W.range(16, 19), ...H.range(16, 19), ...(S ? S.range(SCHOOL.pick, SCHOOL.pick + 1) : [])]).filter(x => x.pm != null);
   let pmTop = pmRows.reduce((m, x) => (!m || x.pm > m.pm ? x : m), null);
   const pmMax = pmTop ? pmTop.pm : (H.pmNow ?? 0);
   const dayRows = H.range(10, 17);
@@ -168,12 +174,13 @@ function buildCard(mode, H, W, mood, test) {
   }
   const slot = (label, time, src, h) => { const x = src.at(h) || {}; return { label, time, code: x.code ?? H.dcode, t: x.t ?? '-', p: x.p ?? 0, pm: x.pm ?? 0 }; };
   const slots = mode === 'morning'
-    ? [slot('ออกบ้าน', '07:00', H, 7), slot('กลางวัน', '12:00', W, 12), slot('กลับบ้าน', '17:00', W, 17)]
-    : [slot('ออกงาน', '17:00', W, 17), slot('ถึงบ้าน', '18:00', H, 18), slot('หัวค่ำ', '20:00', H, 20)];
+    ? [slot('ออกบ้าน', '07:00', H, 7), S ? slot('ส่งโรงเรียน', SCHOOL.dropLabel, S, SCHOOL.drop) : slot('กลางวัน', '12:00', W, 12), slot('กลับบ้าน', '17:00', W, 17)]
+    : (S ? [slot('รับโรงเรียน', SCHOOL.pickLabel, S, SCHOOL.pick), slot('ออกงาน', '17:00', W, 17), slot('ถึงบ้าน', '18:00', H, 18)]
+         : [slot('ออกงาน', '17:00', W, 17), slot('ถึงบ้าน', '18:00', H, 18), slot('หัวค่ำ', '20:00', H, 20)]);
   return {
     greeting: mode === 'morning' ? 'อรุณสวัสดิ์เมี้ยว' : 'ก่อนกลับบ้าน',
     dateLabel: `${TH_DAY[now.getUTCDay()]} ${now.getUTCDate()} ${TH_MON[now.getUTCMonth()]}`,
-    mood, headline, sub, code: H.dcode, hi: H.hi, lo: H.lo, feels, uv: H.uvMax ?? 0,
+    mood, headline, sub, code: rain ? H.dcode : Math.min(H.dcode, 3), hi: H.hi, lo: H.lo, feels, uv: H.uvMax ?? 0,
     pm: { max: pmMax, maxAt: pmTop ? hh(pmTop.h) : '', advice: pmAdvice(pmMax) },
     rain: { max: rainMax, startLabel, hours },
     slots, footer: `Akard · น้อง Titan${test}`,

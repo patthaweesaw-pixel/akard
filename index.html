@@ -458,7 +458,8 @@ function speak(){
  if(speechSynthesis.speaking){speechSynthesis.cancel();b.setAttribute('aria-pressed','false');return}
  const x=window._x;if(!x)return;const [pl]=pmBand(x.pm);
  const txt=`อากาศที่${PLACES[place].name}ตอนนี้ ${r0(x.cur.temperature_2m)} องศา ${condOf(x.cur.weather_code,!!x.cur.is_day)} โอกาสฝนวันนี้ ${x.rainToday} เปอร์เซ็นต์ ฝุ่นพีเอ็มสองจุดห้า ${x.pm??'ไม่ทราบ'} ${pl}. ${$('speech').textContent.replace(/\n/g,' ')}`;
- const u=new SpeechSynthesisUtterance(txt);u.lang='th-TH';u.rate=1;const v=speechSynthesis.getVoices().find(v=>/^th/i.test(v.lang));if(v)u.voice=v;
+ const say=txt.replace(/(\d+(?:\.\d+)?)\s*°?\s*[–—-]\s*(\d+(?:\.\d+)?)/g,'$1 ถึง $2').replace(/°/g,' องศา').replace(/%/g,' เปอร์เซ็นต์').replace(/µg\/m³/g,'').replace(/[·•]/g,', ').replace(/(\d{1,2}):(\d{2})/g,(m,h,mm)=>`${+h} นาฬิกา${mm==='00'?'':' '+(+mm)+' นาที'}`).replace(/\bUV\b/g,'ยูวี').replace(/PM2\.5/gi,'พีเอ็มสองจุดห้า');
+ const u=new SpeechSynthesisUtterance(say);u.lang='th-TH';u.rate=1;const v=speechSynthesis.getVoices().find(v=>/^th/i.test(v.lang));if(v)u.voice=v;
  u.onend=u.onerror=()=>b.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');speechSynthesis.speak(u);
 }
 
