@@ -21,18 +21,18 @@ async function getJSON(url, tries = 3) {
 
 async function place(p) {
   const { lat, lon } = PLACES[p];
-  const W = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&hourly=temperature_2m,precipitation_probability,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,weather_code&minutely_15=precipitation&timezone=Asia%2FBangkok&past_days=3&forecast_days=2`);
+  const W = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&hourly=temperature_2m,precipitation_probability,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,weather_code&minutely_15=precipitation&timezone=Asia%2FBangkok&past_days=3&forecast_days=2`);
   let A = null;
   try { A = await getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5&hourly=pm2_5&timezone=Asia%2FBangkok&forecast_days=2`); } catch (e) { }
   const H = W.hourly, D = W.daily, today = ymd(bkkNow()), di = Math.max(0, D.time.indexOf(today));
-  const at = (h, day = today) => { const t = `${day}T${String(h).padStart(2, '0')}:00`; const k = H.time.indexOf(t); const a = A ? A.hourly.time.indexOf(t) : -1; return k < 0 ? null : { t: r0(H.temperature_2m[k]), p: H.precipitation_probability[k], rh: H.relative_humidity_2m[k], pm: a < 0 ? null : r0(A.hourly.pm2_5[a]) }; };
+  const at = (h, day = today) => { const t = `${day}T${String(h).padStart(2, '0')}:00`; const k = H.time.indexOf(t); const a = A ? A.hourly.time.indexOf(t) : -1; return k < 0 ? null : { t: r0(H.temperature_2m[k]), p: H.precipitation_probability[k], rh: H.relative_humidity_2m[k], code: H.weather_code[k], pm: a < 0 ? null : r0(A.hourly.pm2_5[a]) }; };
   const range = (h0, h1, day = today) => { const o = []; for (let h = h0; h <= h1; h++) { const x = at(h, day); if (x) o.push({ h, ...x }); } return o; };
   // ฝนใน 2 ชม. จากข้อมูลราย 15 นาที
   let soon = null; const M = W.minutely_15;
   if (M) { const nowS = W.current.time.slice(0, 16); let m = M.time.findIndex(t => t >= nowS); if (m >= 0) { const k = M.precipitation.slice(m, m + 9).findIndex(v => v >= 0.1); if (k >= 0) soon = k === 0 ? 0 : k * 15; } }
   const prevMin = di >= 3 ? (D.temperature_2m_min[di - 1] + D.temperature_2m_min[di - 2] + D.temperature_2m_min[di - 3]) / 3 : null;
   const cold = prevMin != null && prevMin - D.temperature_2m_min[di] >= 3.5 && D.temperature_2m_min[di] <= 22 ? { min: r0(D.temperature_2m_min[di]), drop: r0(prevMin - D.temperature_2m_min[di]) } : null;
-  return { p, name: PLACES[p].name, code: W.current.weather_code ?? D.weather_code[di], cur: W.current, pmNow: A?.current?.pm2_5 != null ? r0(A.current.pm2_5) : null, hi: r0(D.temperature_2m_max[di]), lo: r0(D.temperature_2m_min[di]), rainMax: D.precipitation_probability_max[di], uvMax: D.uv_index_max[di], at, range, soon, cold };
+  return { p, name: PLACES[p].name, code: W.current.weather_code ?? D.weather_code[di], cur: W.current, pmNow: A?.current?.pm2_5 != null ? r0(A.current.pm2_5) : null, dcode: D.weather_code[di], hi: r0(D.temperature_2m_max[di]), lo: r0(D.temperature_2m_min[di]), rainMax: D.precipitation_probability_max[di], uvMax: D.uv_index_max[di], at, range, soon, cold };
 }
 
 async function water() {
@@ -76,11 +76,9 @@ async function main() {
     title = todo.length ? `${todo.map(t => t[0]).join('')} ${todo.map(t => t[1]).join(' + ')}นะเมี้ยว` : '✨ ฟ้าดี ฝุ่นน้อย ลุยได้เลยเมี้ยว!';
     lines.push(`${sky(code)} ${H.lo}–${H.hi}° · ฝน ${rainMax}%${fmtWindow([...day, ...dayW])} · ฝุ่น ${dot(H.pmNow)} ${H.pmNow ?? '-'}`);
     const a7 = H.at(7), a17 = W.at(17);
-    if (a7) lines.push(`🚶 ออกบ้าน 07:00 · ${a7.t}° · ฝุ่น ${dot(a7.pm)} ${a7.pm ?? '-'}`);
-    if (a17) lines.push(`🏠 กลับบ้าน 17:00 · ${a17.t}° · ฝน ${a17.p}%`);
     if (H.cold) lines.push(`🧣 ลมหนาวมาแล้ว! ต่ำสุด ${H.cold.min}° เย็นลง ${H.cold.drop}°`);
     if (waterLine) lines.push(waterLine);
-    lines.push(`— Titan ✦ อรุณสวัสดิ์เมี้ยว${test}`);
+    lines.push(`กดค้างเพื่อดูการ์ดเต็ม ✦${test}`);
     mood = code >= 95 ? 'storm' : rain && dust ? 'raindust' : rain ? 'rain' : dust ? 'dust' : H.cold ? 'cold' : hot ? 'hot' : 'clear';
     urgent = rainMax >= 70 || (pmMax ?? 0) > 75;
   } else {
@@ -95,20 +93,88 @@ async function main() {
     if (W.soon === 0) title = '🌧 ฝนตกอยู่ที่บ้านใหม่ กางร่มก่อนออกนะเมี้ยว';
     const w17 = W.at(17), h18 = H.at(18);
     lines.push(`🏢 ออกจากที่ทำงาน 17:00 · ฝน ${w17?.p ?? '-'}% · ฝุ่น ${dot(w17?.pm)} ${w17?.pm ?? '-'}`);
-    lines.push(`🏠 ถึงท่าอิฐ 18:00 · ฝน ${h18?.p ?? '-'}% · ฝุ่น ${dot(h18?.pm)} ${h18?.pm ?? '-'}`);
     if (waterLine) lines.push(waterLine);
-    lines.push(`— Titan ✦ เดินทางปลอดภัยนะ${test}`);
+    lines.push(`เดินทางปลอดภัยนะ ✦${test}`);
     mood = code >= 95 ? 'storm' : rain && dust ? 'raindust' : rain ? 'rain' : dust ? 'dust' : 'clear';
     urgent = rainMax >= 70 || W.soon != null;
   }
-  if (test) title = title;
   const actions = [{ action: 'view', label: 'เปิด Akard', url: APP, clear: true }, { action: 'view', label: waterBad ? 'ดูระดับน้ำ' : 'ดูฝุ่นรอบบ้าน', url: APP + (waterBad ? '#water' : '#dust') }];
-  const msg = { topic: TOPIC, title, message: lines.join('\n'), priority: urgent ? 4 : 3, click: APP, attach: IMG(mood), filename: `titan-${mood}.png`, actions };
-  console.log(JSON.stringify(msg, null, 2));
+  const message = lines.join('\n');
+  console.log(title + '\n' + message);
+
+  // ---- การ์ดภาพ ----
+  let png = null;
+  try {
+    const { renderPNG } = await import('./card.mjs');
+    const card = buildCard(mode, H, W, mood, test);
+    console.log(JSON.stringify(card));
+    png = renderPNG(card);
+    if (DRY) { (await import('node:fs')).writeFileSync(`card-${mode}.png`, png); }
+  } catch (e) { console.error('card failed', e); }
   if (DRY) return;
-  const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg) });
+
+  let r;
+  if (png) {
+    const q = new URLSearchParams({ title, message, priority: String(urgent ? 4 : 3), click: APP, filename: 'akard.png',
+      actions: actions.map(a => `view, ${a.label}, ${a.url}${a.clear ? ', clear=true' : ''}`).join('; ') });
+    r = await fetch(`https://ntfy.sh/${TOPIC}?${q}`, { method: 'PUT', body: png });
+  } else {
+    r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: TOPIC, title, message, priority: urgent ? 4 : 3, click: APP, attach: IMG(mood), filename: `titan-${mood}.png`, actions }) });
+  }
   console.log('ntfy', r.status, await r.text());
   if (!r.ok) process.exit(1);
+}
+
+const TH_DAY = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'];
+const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const hh = h => String(h).padStart(2, '0') + ':00';
+const pmAdvice = v => v > 75 ? 'ใส่ N95 เลี่ยงอยู่กลางแจ้งนานๆ' : v > 37.5 ? 'ใส่หน้ากากตอนเดินทาง' : v > 25 ? 'ไม่ต้องใส่หน้ากากก็ได้' : 'อากาศสะอาด หายใจได้เต็มปอด';
+const when = h => h < 12 ? 'ช่วงเช้า' : h < 15 ? 'ช่วงเที่ยง' : h < 18 ? 'ช่วงบ่าย' : 'ช่วงค่ำ';
+
+function buildCard(mode, H, W, mood, test) {
+  const now = bkkNow();
+  const hours = [];
+  for (let h = 0; h < 24; h++) { const a = H.at(h), b = W.at(h); hours.push({ h, p: Math.max(a?.p ?? 0, b?.p ?? 0) }); }
+  const span = mode === 'morning' ? [6, 21] : [15, 21];
+  const inSpan = hours.filter(x => x.h >= span[0] && x.h <= span[1]);
+  const rainMax = Math.max(...inSpan.map(x => x.p));
+  const first = inSpan.find(x => x.p >= 50);
+  const startLabel = first ? `เริ่ม ~${hh(first.h)}` : rainMax < 20 ? 'ไม่มีฝน' : 'ฝนเล็กน้อย';
+  const pmRows = (mode === 'morning' ? H.range(6, 18) : [...W.range(16, 18), ...H.range(18, 20)]).filter(x => x.pm != null);
+  let pmTop = pmRows.reduce((m, x) => (!m || x.pm > m.pm ? x : m), null);
+  const pmMax = pmTop ? pmTop.pm : (H.pmNow ?? 0);
+  const dayRows = H.range(10, 17);
+  const feels = r0(Math.max(H.hi, ...dayRows.map(x => heatIndex(x.t, x.rh))));
+  const rain = rainMax >= 50, dust = pmMax > 37.5, storm = H.dcode >= 95 || W.dcode >= 95;
+  let headline, sub;
+  if (mode === 'morning') {
+    if (rain && dust) { headline = 'ทั้งฝนทั้งฝุ่น เตรียมพร้อม'; sub = `ฝน${when(first.h)} · ฝุ่นสูงสุด ${pmMax} ตอน ${hh(pmTop?.h ?? 7)}`; }
+    else if (rain) { headline = storm ? 'มีพายุ พกร่มคันใหญ่นะ' : `${when(first.h).replace('ช่วง', '')}นี้ฝนมา พกร่มนะ`; sub = `ฝนเริ่มราว ${hh(first.h)}${first.h <= 17 && hours[17].p >= 50 ? ' ตอนกลับบ้านเปียกแน่' : ''}`; }
+    else if (dust) { headline = pmMax > 75 ? 'ฝุ่นหนักมาก ระวังนะ' : 'ฝุ่นเยอะ ใส่หน้ากากนะ'; sub = `ไม่มีฝน แต่ฝุ่นสูงสุดตอน ${hh(pmTop?.h ?? 7)}`; }
+    else if (H.cold) { headline = 'ลมหนาวมา หยิบเสื้อนะ'; sub = `ต่ำสุด ${H.cold.min}° เย็นลง ${H.cold.drop}° จากเมื่อวาน`; }
+    else if (feels >= 41) { headline = 'ร้อนจัด ดื่มน้ำเยอะๆ'; sub = `รู้สึกเหมือน ${feels}° ช่วงบ่าย`; }
+    else { headline = 'ฟ้าดี ฝุ่นน้อย ลุยเลย'; sub = 'วันนี้ไม่ต้องพกร่ม ไม่ต้องใส่หน้ากาก'; }
+  } else {
+    if (W.soon === 0) { headline = 'ฝนตกอยู่ที่บ้านใหม่'; sub = 'กางร่มก่อนออกจากที่ทำงานนะ'; }
+    else if (W.soon != null) { headline = `ฝนมาใน ~${W.soon} นาที`; sub = 'เตรียมร่มให้พร้อมก่อนออก'; }
+    else if (rain && storm) { headline = 'พายุเข้า รอให้ซาก่อน'; sub = `ฝนหนักราว ${hh(first.h)}`; }
+    else if (rain && dust) { headline = 'ขากลับทั้งฝนทั้งฝุ่น'; sub = 'กางร่ม + ใส่หน้ากากนะ'; }
+    else if (rain) { headline = 'ขากลับมีฝน กางร่มนะ'; sub = `ฝนราว ${hh(first.h)}`; }
+    else if (dust) { headline = 'ขากลับฝุ่นเยอะ'; sub = 'ใส่หน้ากากตอนเดินทางนะ'; }
+    else { headline = 'กลับบ้านสบายๆ นะ'; sub = 'ฟ้าโปร่ง ฝุ่นน้อย'; }
+  }
+  const slot = (label, time, src, h) => { const x = src.at(h) || {}; return { label, time, code: x.code ?? H.dcode, t: x.t ?? '-', p: x.p ?? 0, pm: x.pm ?? 0 }; };
+  const slots = mode === 'morning'
+    ? [slot('ออกบ้าน', '07:00', H, 7), slot('กลางวัน', '12:00', W, 12), slot('กลับบ้าน', '17:00', W, 17)]
+    : [slot('ออกงาน', '17:00', W, 17), slot('ถึงบ้าน', '18:00', H, 18), slot('หัวค่ำ', '20:00', H, 20)];
+  return {
+    greeting: mode === 'morning' ? 'อรุณสวัสดิ์เมี้ยว' : 'ก่อนกลับบ้าน',
+    dateLabel: `${TH_DAY[now.getUTCDay()]} ${now.getUTCDate()} ${TH_MON[now.getUTCMonth()]}`,
+    mood, headline, sub, code: H.dcode, hi: H.hi, lo: H.lo, feels, uv: H.uvMax ?? 0,
+    pm: { max: pmMax, maxAt: pmTop ? hh(pmTop.h) : '', advice: pmAdvice(pmMax) },
+    rain: { max: rainMax, startLabel, hours },
+    slots, footer: `Akard · น้อง Titan${test}`,
+  };
 }
 
 main().catch(async e => {
