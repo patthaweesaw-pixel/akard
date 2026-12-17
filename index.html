@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Akard อากาศ</title>
-<meta name="description" content="แอปอากาศเวทมนต์ของน้อง Titan: อุณหภูมิ โอกาสฝน และ PM2.5 ของท่าอิฐกับบ้านใหม่ ปากเกร็ด">
+<meta name="description" content="แอปอากาศเวทมนต์ของน้อง Titan: อุณหภูมิ โอกาสฝน และ PM2.5 ของท่าอิฐ บ้านใหม่ และสวนใหญ่ นนทบุรี">
 <meta name="theme-color" content="#17123A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -68,7 +68,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 #upd{display:flex;align-items:center;gap:6px;border:0;padding:0 12px;height:36px;font-size:13px;color:var(--ink);white-space:nowrap}
 #upd svg{flex:none}#upd.busy svg{animation:spin 1s linear infinite}
 .tabs{display:flex;gap:6px;padding:4px;background:rgba(18,14,43,.55)}
-.tabs button{flex:1;height:44px;border:0;border-radius:999px;background:transparent;color:var(--soft);font-weight:600;font-size:15px}
+.tabs button{flex:1;min-width:0;height:52px;border:0;border-radius:999px;background:transparent;color:var(--soft);font-weight:600;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.tabs button b{font-size:12px;font-weight:600;opacity:.75;letter-spacing:.3px}.tabs button span{font-size:15px}
 .tabs button[aria-selected=true]{background:var(--gold);color:#1E1747}
 #cd{display:flex;align-items:center;gap:12px;border-radius:16px;padding:10px 14px;border:1px solid var(--line);background:rgba(18,14,43,.6)}
 #cd b{display:block;font-size:15px;font-weight:600}#cd small{font-size:12px;color:var(--soft)}
@@ -78,8 +78,9 @@ header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 <button id="upd" class="pill" aria-label="อัปเดตข้อมูลอากาศ"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" stroke="#F6C760" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="updT">กำลังโหลด…</span></button>
 </header>
 <div class="tabs pill rel" role="tablist" aria-label="เลือกสถานที่">
-<button role="tab" id="t-home" aria-selected="true">Home · ท่าอิฐ</button>
-<button role="tab" id="t-work" aria-selected="false">Work · บ้านใหม่</button>
+<button role="tab" id="t-home" aria-selected="true"><b>Home</b><span>ท่าอิฐ</span></button>
+<button role="tab" id="t-work" aria-selected="false"><b>Work</b><span>บ้านใหม่</span></button>
+<button role="tab" id="t-school" aria-selected="false"><b>School</b><span>สวนใหญ่</span></button>
 </div>
 <div id="cold" class="rel card" role="status" hidden style="border-color:#9FD3FF"></div>
 <div id="cd" class="rel" role="status"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M12 3Q18 11 18 15A6 6 0 0 1 6 15Q6 11 12 3Z" fill="#9FD3FF"/><path d="M12 11V15L14.5 16.5" stroke="#1E1747" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><div><b id="cdT">กำลังดูฟ้า…</b><small id="cdS"></small></div></div>
@@ -224,7 +225,7 @@ footer a{color:var(--mute)}
 
 <script>
 {
-const PLACES={home:{name:'ท่าอิฐ',lat:13.902,lon:100.482},work:{name:'บ้านใหม่',lat:13.912,lon:100.544}};
+const PLACES={home:{name:'ท่าอิฐ',lat:13.902,lon:100.482},work:{name:'บ้านใหม่',lat:13.912,lon:100.544},school:{name:'สวนใหญ่',lat:13.8365,lon:100.4989}};
 const C={G:'#7EE0A8',Y:'#F6DD6A',O:'#FFAA5C',R:'#FF8A9A',B:'#9FD3FF'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -534,8 +535,8 @@ ${svgEl(W,H,g,'กราฟปริมาณน้ำไหลผ่านท�
 }
 
 /* ---------- DUST ---------- */
-const SPOTS=[['ท่าอิฐ',13.902,100.482,'home',-1],['บ้านใหม่',13.912,100.544,'work',-1],['บางบัวทอง',13.910,100.425,0,1],['ปทุมธานี',14.020,100.525,0,1],['ดอนเมือง',13.913,100.607,0,1],['เมืองนนทบุรี',13.862,100.514,0,1],['บางซื่อ',13.809,100.537,0,1],['สีลม',13.728,100.534,0,-1]];
-async function loadDust(){return cached('akard.dust',20*60e3,async()=>{const u=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${SPOTS.map(s=>s[1]).join(',')}&longitude=${SPOTS.map(s=>s[2]).join(',')}&current=pm2_5&timezone=Asia%2FBangkok`;const j=await (await fetch(u)).json();return(Array.isArray(j)?j:[j]).map(x=>x.current?.pm2_5??null)})}
+const SPOTS=[['ท่าอิฐ',13.902,100.482,'home',-1],['บ้านใหม่',13.912,100.544,'work',-1],['สวนใหญ่',13.8365,100.4989,'school',1],['บางบัวทอง',13.910,100.425,0,1],['ปทุมธานี',14.020,100.525,0,1],['ดอนเมือง',13.913,100.607,0,1],['บางซื่อ',13.809,100.537,0,1],['สีลม',13.728,100.534,0,-1]];
+async function loadDust(){return cached('akard.dust2',20*60e3,async()=>{const u=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${SPOTS.map(s=>s[1]).join(',')}&longitude=${SPOTS.map(s=>s[2]).join(',')}&current=pm2_5&timezone=Asia%2FBangkok`;const j=await (await fetch(u)).json();return(Array.isArray(j)?j:[j]).map(x=>x.current?.pm2_5??null)})}
 function renderDustView(){
  const B=$('dBody');const d=data[place];
  loadDust().then(v=>{
@@ -640,9 +641,9 @@ async function refresh(force){
  if(data[place])render();
  if(res.some(r=>r.status==='rejected')){$('updT').textContent=data[place]?'ออฟไลน์ · ใช้ข้อมูลล่าสุด':'โหลดไม่สำเร็จ · แตะเพื่อลองใหม่';if(!data[place])$('speech').textContent='Titan ติดต่อฟ้าไม่ได้\nเช็กอินเทอร์เน็ตแล้วแตะอัปเดตนะเมี้ยว'}
 }
-function pick(p){place=p;store.set('akard.place',p);tip=0;if(!$('v-month').hidden)renderMonthView();if(!$('v-dust').hidden)renderDustView();$('t-home').setAttribute('aria-selected',p==='home');$('t-work').setAttribute('aria-selected',p==='work');render()}
-$('t-home').onclick=()=>pick('home');$('t-work').onclick=()=>pick('work');
-document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=place==='home'?'work':'home';pick(n);$('t-'+n).focus()}});
+function pick(p){place=p;store.set('akard.place',p);tip=0;if(!$('v-month').hidden)renderMonthView();if(!$('v-dust').hidden)renderDustView();Object.keys(PLACES).forEach(k=>$('t-'+k).setAttribute('aria-selected',p===k));render()}
+Object.keys(PLACES).forEach(k=>$('t-'+k).onclick=()=>pick(k));
+document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const ks=Object.keys(PLACES),i=ks.indexOf(place),n=ks[(i+(e.key==='ArrowRight'?1:ks.length-1))%ks.length];pick(n);$('t-'+n).focus()}});
 $('upd').onclick=()=>refresh(true);
 $('speech').onclick=()=>{tip++;meow();const ex=festival()?[FEST_LINE[festival()],...EXTRAS]:EXTRAS;$('speech').textContent=ex[(tip-1)%ex.length]};
 $('spk').onclick=speak;
@@ -653,7 +654,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('sheet').hidd
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(false)});
 setInterval(()=>{if(!document.hidden)refresh(true)},15*60e3);
 pick(place);
-['home','work'].forEach(p=>{const c=store.get('akard.data.'+p);if(c)data[p]=c});if(data[place])render();
+Object.keys(PLACES).forEach(p=>{const c=store.get('akard.data.'+p);if(c)data[p]=c});if(data[place])render();
 route();
 refresh(false);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
