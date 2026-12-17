@@ -108,7 +108,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 <svg id="shades" viewBox="0 0 120 40" width="96" height="32" aria-hidden="true" style="display:none"><rect x="4" y="6" width="48" height="28" rx="12" fill="#1E1747"/><rect x="68" y="6" width="48" height="28" rx="12" fill="#1E1747"/><path d="M52 16H68" stroke="#1E1747" stroke-width="5"/><path d="M14 14H24M78 14H88" stroke="#FFD27A" stroke-width="3" stroke-linecap="round"/></svg>
 <span id="meow" aria-hidden="true">เมี้ยว!</span>
 </button>
-<div class="cap">แตะลูกแก้ว = ดู 7 วัน · แตะคำพูด = Titan พูดใหม่</div>
+<div class="cap">แตะลูกแก้ว = ดู 7 วัน · แตะคำพูด = Titan พูดใหม่ · <button id="vOpen" class="vlink">ปรับเสียง Titan</button></div>
 <div class="say">
 <button id="speech" aria-live="polite">…</button>
 <button id="spk" aria-pressed="false" aria-label="ให้ Titan อ่านสรุปอากาศให้ฟัง"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#1E1747"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#1E1747" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
@@ -197,6 +197,8 @@ footer a{color:var(--mute)}
 <style>
 #sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,6,24,.6)}
 #sheet[hidden]{display:none}
+#vsheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,6,24,.6)}#vsheet[hidden]{display:none}#vsheet .in{width:100%;max-width:480px;background:#17123A;border-radius:24px 24px 0 0;border-top:2px solid rgba(246,199,96,.6);padding:20px 18px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:12px;position:relative}
+.vlink{background:none;border:0;padding:0;color:var(--gold);font:inherit;text-decoration:underline}.vrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:15px;color:var(--soft)}.vrow input,.vrow select{width:100%;accent-color:#F6C760}.vrow select{min-height:44px;border-radius:12px;background:#221B52;color:#F4EFFF;border:1px solid var(--line);padding:0 10px;font:inherit}.vtry{min-height:52px;border-radius:16px;border:0;background:var(--gold);color:#1E1747;font-weight:700;font-size:17px}
 #sheet .in{width:100%;max-width:480px;max-height:92vh;overflow:auto;background:#17123A;border-radius:24px 24px 0 0;border-top:2px solid rgba(246,199,96,.6);padding:20px 18px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:12px}
 .day{display:flex;gap:12px;align-items:center}
 .day .ic{flex:none;width:48px;height:48px}
@@ -209,6 +211,25 @@ footer a{color:var(--mute)}
 <div class="lab" id="shS" style="margin-top:-8px"></div>
 <div id="week" class="card" style="border-color:rgba(246,199,96,.6)"></div>
 <div id="days" style="display:flex;flex-direction:column;gap:12px"></div>
+</div>
+</div>
+
+<div id="vsheet" role="dialog" aria-modal="true" aria-labelledby="vT" hidden>
+<div class="in">
+<button class="close" id="vX">ปิด</button>
+<div id="vT" class="h" style="font-size:24px">เสียงของ Titan</div>
+<div class="lab" style="margin:-6px 0 12px">เลือกแบบที่ชอบ แล้วกด "ลองฟัง"</div>
+<div class="seg" id="vPre" style="flex-wrap:wrap">
+<button data-p="1.45" data-r="1.08" aria-pressed="false">เด็กหญิง</button>
+<button data-p="1.3" data-r="1.02" aria-pressed="false">สดใส</button>
+<button data-p="1.15" data-r="0.95" aria-pressed="false">หวานนุ่ม</button>
+<button data-p="1" data-r="1" aria-pressed="false">ปกติ</button>
+</div>
+<label class="vrow">ความแหลมของเสียง <b id="vPv"></b><input type="range" id="vP" min="0.8" max="2" step="0.05"></label>
+<label class="vrow">ความเร็ว <b id="vRv"></b><input type="range" id="vR" min="0.7" max="1.4" step="0.05"></label>
+<label class="vrow">เสียงในเครื่อง<select id="vV"></select></label>
+<div class="lab" style="font-size:13px">เสียงแหบหรือเพี้ยน ให้ลดความแหลมลง แต่ละเสียงในเครื่องฟังต่างกัน ลองสลับดูได้</div>
+<button id="vTry" class="vtry">▶ ลองฟัง</button>
 </div>
 </div>
 
@@ -453,6 +474,13 @@ function meow(){
  try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
  const m=$('meow');m.classList.remove('on');void m.offsetWidth;m.classList.add('on');
 }
+const VDEF={p:1.4,r:1.05,v:''};
+function vcfg(){return Object.assign({},VDEF,store.get('akard.voice')||{})}
+function thVoices(){const vs=speechSynthesis.getVoices().filter(v=>/^th/i.test(v.lang)),sc=v=>(/premium/i.test(v.name)?4:0)+(/enhanced|ปรับปรุง|natural|neural/i.test(v.name)?3:0)+(/kanya|narisa|premwadee|female|หญิง/i.test(v.name)?2:0)+(v.localService?1:0);return vs.sort((a,b)=>sc(b)-sc(a))}
+function voiceUtter(t){const c=vcfg(),u=new SpeechSynthesisUtterance(t);u.lang='th-TH';u.pitch=c.p;u.rate=c.r;u.volume=1;const vs=thVoices(),v=vs.find(x=>x.voiceURI===c.v)||vs[0];if(v)u.voice=v;return u}
+function vRender(){const c=vcfg();$('vP').value=c.p;$('vR').value=c.r;$('vPv').textContent=(+c.p).toFixed(2);$('vRv').textContent=(+c.r).toFixed(2);[...$('vPre').children].forEach(b=>b.setAttribute('aria-pressed',Math.abs(b.dataset.p-c.p)<.01&&Math.abs(b.dataset.r-c.r)<.01));const vs=thVoices();$('vV').innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}</option>`).join(''):'<option value="">เสียงภาษาไทยของเครื่อง</option>';if(c.v&&vs.some(v=>v.voiceURI===c.v))$('vV').value=c.v}
+function vSave(o){store.set('akard.voice',Object.assign(vcfg(),o));vRender()}
+function vTry(){if(!('speechSynthesis' in window))return;speechSynthesis.cancel();speechSynthesis.speak(voiceUtter('เมี้ยว Titan เองค่ะ วันนี้ฟ้าใส ฝุ่นน้อย ออกไปเที่ยวได้เลยน้า อย่าลืมดื่มน้ำเยอะๆ นะคะ'))}
 function speak(){
  const b=$('spk');if(!('speechSynthesis' in window)){$('speech').textContent='มือถือเครื่องนี้ยังอ่านออกเสียงไม่ได้นะเมี้ยว';return}
  if(speechSynthesis.speaking){speechSynthesis.cancel();b.setAttribute('aria-pressed','false');return}
@@ -460,8 +488,7 @@ function speak(){
  const pmSay=x.pm==null?'ไม่รู้เลยค่า':x.pm>75?`${x.pm} เยอะมากๆ เลย ใส่หน้ากากด้วยน้า`:x.pm>37.5?`${x.pm} เริ่มเยอะแล้วน้า ใส่หน้ากากหน่อยนะคะ`:`${x.pm} ${pl}ค่ะ`;
  const txt=`เมี้ยว~ Titan มารายงานอากาศที่${PLACES[place].name}น้า ตอนนี้ ${r0(x.cur.temperature_2m)} องศา ${condOf(x.cur.weather_code,!!x.cur.is_day)}ค่ะ วันนี้โอกาสฝน ${x.rainToday} เปอร์เซ็นต์${x.rainToday>=50?' พกร่มไปด้วยน้า':''} ฝุ่นพีเอ็มสองจุดห้า ${pmSay}. ${$('speech').textContent.replace(/\n/g,' ')} เมี้ยว~`;
  const say=txt.replace(/~/g,'').replace(/(\d+(?:\.\d+)?)\s*°?\s*[–—-]\s*(\d+(?:\.\d+)?)/g,'$1 ถึง $2').replace(/°/g,' องศา').replace(/%/g,' เปอร์เซ็นต์').replace(/µg\/m³/g,'').replace(/[·•]/g,', ').replace(/(\d{1,2}):(\d{2})/g,(m,h,mm)=>`${+h} นาฬิกา${mm==='00'?'':' '+(+mm)+' นาที'}`).replace(/\bUV\b/g,'ยูวี').replace(/PM2\.5/gi,'พีเอ็มสองจุดห้า');
- const u=new SpeechSynthesisUtterance(say);u.lang='th-TH';u.rate=1.06;u.pitch=1.75;u.volume=1;
- const vs=speechSynthesis.getVoices().filter(v=>/^th/i.test(v.lang)),score=v=>(/premium/i.test(v.name)?4:0)+(/enhanced|ปรับปรุง|natural|neural/i.test(v.name)?3:0)+(/kanya|narisa|premwadee|female|หญิง/i.test(v.name)?2:0)+(v.localService?1:0);vs.sort((a,b)=>score(b)-score(a));if(vs[0])u.voice=vs[0];
+ const u=voiceUtter(say);
  u.onend=u.onerror=()=>b.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');speechSynthesis.speak(u);
 }
 
@@ -650,6 +677,10 @@ document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key==='Arrow
 $('upd').onclick=()=>refresh(true);
 $('speech').onclick=()=>{tip++;meow();const ex=festival()?[FEST_LINE[festival()],...EXTRAS]:EXTRAS;$('speech').textContent=ex[(tip-1)%ex.length]};
 $('spk').onclick=speak;
+$('vOpen').onclick=()=>{vRender();$('vsheet').hidden=false;$('vX').focus()};$('vX').onclick=()=>{$('vsheet').hidden=true;speechSynthesis?.cancel?.();$('vOpen').focus()};$('vsheet').addEventListener('click',e=>{if(e.target.id==='vsheet')$('vsheet').hidden=true});
+$('vPre').onclick=e=>{const b=e.target.closest('button');if(!b)return;vSave({p:+b.dataset.p,r:+b.dataset.r});vTry()};
+$('vP').oninput=e=>vSave({p:+e.target.value});$('vR').oninput=e=>vSave({r:+e.target.value});$('vP').onchange=vTry;$('vR').onchange=vTry;$('vV').onchange=e=>{vSave({v:e.target.value});vTry()};$('vTry').onclick=vTry;
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{if(!$('vsheet').hidden)vRender()};
 $('shareBtn').onclick=()=>makeShare();$('sgX').onclick=()=>{$('share').hidden=true;$('shareBtn').focus()};$('share').addEventListener('click',e=>{if(e.target.id==='share')$('share').hidden=true});
 $('ball').onclick=openSheet;$('shX').onclick=closeSheet;
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
