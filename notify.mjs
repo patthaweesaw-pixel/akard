@@ -81,7 +81,7 @@ async function main() {
     const pmMax = Math.max(...[...eveW, ...eveH].map(x => x.pm ?? 0));
     title = 'Titan: ขากลับบ้าน';
     if (W.soon != null) lines.push(W.soon === 0 ? `ฝนตกอยู่ที่${W.name}ตอนนี้` : `ฝนจะถึง${W.name}ในอีก ~${W.soon} นาที`);
-    lines.push(`${W.name} 17:00 ฝน ${W.at(17)?.p ?? '-'}% · ${H.name} 18:00 ฝน ${H.at(18)?.p ?? '-'}% · PM2.5 ${W.at(17)?.pm ?? '-'}`);
+    lines.push(`${W.name} 17:00 ฝน ${W.at(17)?.p ?? '-'}% · ${H.name} 18:00 ฝน ${H.at(18)?.p ?? '-'}% · PM2.5 สูงสุดช่วงเดินทาง ${pmMax || '-'}`);
     const todo = [];
     if (rainMax >= 50 || W.soon != null) todo.push('กางร่มให้พร้อม');
     if (pmMax > 37.5) todo.push('ใส่หน้ากาก');
