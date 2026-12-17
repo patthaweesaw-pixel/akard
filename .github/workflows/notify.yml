@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install card renderer
+        run: npm install --no-save --no-package-lock @resvg/resvg-js@2.6.2
       - name: Send Akard notification
         env:
           MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '40 23 * * *' && 'morning' || 'evening') }}
