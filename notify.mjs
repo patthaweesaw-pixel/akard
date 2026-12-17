@@ -113,14 +113,17 @@ async function main() {
   } catch (e) { console.error('card failed', e); }
   if (DRY) return;
 
-  let r;
+  // อัปโหลดการ์ดไปหัวข้อสำรองก่อน แล้วส่งแจ้งเตือนจริงแบบ JSON + ลิงก์รูป (iPhone รับแบบนี้ได้ชัวร์)
+  let attach = IMG(mood), filename = `titan-${mood}.png`;
   if (png) {
-    const q = new URLSearchParams({ title, message, priority: String(urgent ? 4 : 3), click: APP, filename: 'akard.png',
-      actions: actions.map(a => `view, ${a.label}, ${a.url}${a.clear ? ', clear=true' : ''}`).join('; ') });
-    r = await fetch(`https://ntfy.sh/${TOPIC}?${q}`, { method: 'PUT', body: png });
-  } else {
-    r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: TOPIC, title, message, priority: urgent ? 4 : 3, click: APP, attach: IMG(mood), filename: `titan-${mood}.png`, actions }) });
+    try {
+      const up = await fetch(`https://ntfy.sh/${TOPIC}-img`, { method: 'PUT', headers: { Filename: 'akard.png' }, body: png });
+      const j = await up.json();
+      if (up.ok && j.attachment?.url) { attach = j.attachment.url; filename = 'akard.png'; }
+      console.log('card upload', up.status, attach);
+    } catch (e) { console.error('card upload failed', e); }
   }
+  const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: TOPIC, title, message, priority: urgent ? 4 : 3, click: APP, attach, filename, actions }) });
   console.log('ntfy', r.status, await r.text());
   if (!r.ok) process.exit(1);
 }
