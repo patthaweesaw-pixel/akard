@@ -129,7 +129,7 @@ async function main() {
       console.log('card upload', up.status, attach);
     } catch (e) { console.error('card upload failed', e); }
   }
-  const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: TOPIC, title, message, priority: urgent ? 4 : 3, click: APP, attach, filename, actions }) });
+  const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: TOPIC, title, message, priority: urgent ? 5 : 4, click: APP, attach, filename, actions }) });
   console.log('ntfy', r.status, await r.text());
   if (!r.ok) process.exit(1);
 }
