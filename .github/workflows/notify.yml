@@ -1,0 +1,39 @@
+name: Akard notify
+
+on:
+  schedule:
+    - cron: "15 23 * * *"
+    - cron: "35 7 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "morning or evening"
+        required: true
+        default: "evening"
+        type: choice
+        options:
+          - morning
+          - evening
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install card renderer
+        run: npm install --no-save --no-package-lock @resvg/resvg-js@2.6.2
+      - name: Send Akard notification
+        env:
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '15 23 * * *' && 'morning' || 'evening') }}
+          IQAIR_KEY: ${{ secrets.IQAIR_KEY }}
+          AKARD_CFG: ${{ secrets.AKARD_CFG }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST_PREFIX: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: node notify.mjs
