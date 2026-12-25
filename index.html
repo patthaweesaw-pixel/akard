@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Akard อากาศ</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://api-v3.thaiwater.net https://raw.githubusercontent.com/patthaweesaw-pixel/akard/; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="แอปอากาศเวทมนต์ของน้อง Titan: อุณหภูมิ โอกาสฝน และ PM2.5">
+<meta name="theme-color" content="#030820">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Akard">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="preload" as="image" href="titan-still.webp?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+:root{--safe:env(safe-area-inset-top,0px);--w:min(100vw,480px);--sheet:#071130;--ink:#F3F7FF;--soft:#A9BCE6;--mute:#93A7D6;--chip:#17306D;--card:#0D1D49;--line:#24407F;--gold:#F6C760;--on:#F6C760;--onink:#10234F;--glass:rgba(29,58,128,.8);--sky:#F3F7FF;--halo:#050D2CCC;--G:#7EE0A8;--Y:#F6DD6A;--O:#FFAA5C;--R:#FF9AA8;--B:#9FD3FF}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--sheet);color:var(--ink);transition:background-color .9s,color .9s}
+body{font:16px/1.5 'IBM Plex Sans Thai',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--B);outline-offset:2px}
+.h{font-family:Mali,'IBM Plex Sans Thai',sans-serif;font-weight:700}
+#app{position:relative;max-width:480px;margin:0 auto;min-height:100vh;overflow:hidden;padding-bottom:calc(env(safe-area-inset-bottom) + 104px)}
+.rel{position:relative}
+.card{background:var(--card);border-radius:20px;padding:16px}
+.lab{font-size:13px;color:var(--mute)}
+.pill{background:var(--chip);border-radius:999px}
+@keyframes d1{from{transform:translateX(-46px)}to{transform:translateX(46px)}}
+@keyframes d2{from{transform:translateX(60px)}to{transform:translateX(-60px)}}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes flash{0%,86%,100%{opacity:0}87%{opacity:.8}89%{opacity:.1}91%{opacity:.6}94%{opacity:0}}
+@keyframes pop{0%{opacity:0;transform:translateY(8px) scale(.8)}15%,75%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.view{display:flex;flex-direction:column;gap:16px}.view[hidden]{display:none}
+.sub>.top{position:relative;height:calc(var(--safe) + 206px);overflow:hidden;color:var(--sky);background:var(--skyg)}
+.sub>.top>i{position:absolute;left:0;right:0;top:calc(var(--safe) + 40px);bottom:0;transform:scaleX(-1);background:var(--plate) 0 calc(var(--w)*-.522)/100% auto no-repeat}
+.sub>.top>div{position:relative;padding:calc(var(--safe) + 20px) 20px 0;text-shadow:0 1px 10px var(--halo)}.sub>.top .lab{color:inherit;font-weight:500;font-size:14px}
+.sub>.body{position:relative;margin-top:-44px;border-radius:30px 30px 0 0;background:var(--sheet);padding:22px 18px 0;transition:background-color .9s}.sub{gap:0}
+.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:15;width:min(452px,calc(100% - 24px));display:flex;gap:4px;padding:6px;border-radius:24px;background:var(--chip);box-shadow:0 10px 30px rgba(4,12,36,.28);transition:background-color .9s}
+.tabbar a{flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px;color:var(--ink);text-decoration:none;font-size:12px;font-weight:500}
+.tabbar a svg{width:22px;height:22px}
+.tabbar a[aria-current=page]{background:var(--on);color:var(--onink)}
+.vt{font-size:26px;line-height:1.2}
+.btn{min-height:44px;border-radius:999px;border:0;padding:0 18px;font-weight:600;background:var(--on);color:var(--onink)}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.note{font-size:12px;color:var(--mute);line-height:1.6}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<main id="v-home" class="view" style="gap:0">
+<style>
+#hero{position:relative;height:calc(var(--safe) + 24px + var(--w)*1.4872);overflow:hidden;color:var(--sky);touch-action:pan-y;background:#0A1B50}
+#hero .sk{position:absolute;inset:0}.x{transition:opacity 1.2s ease,filter 1.2s ease}
+#stage{position:absolute;left:0;top:calc(var(--safe) + 24px);width:390px;height:580px;transform-origin:0 0;transform:scale(var(--s,1))}
+#stage .l{position:absolute;left:0;top:0;width:390px;height:580px;pointer-events:none;will-change:transform}
+#stage .w{left:-24px;top:-24px;width:438px;height:628px}
+#stage button{position:absolute;padding:0;border:0;background:transparent}
+#sun{position:absolute;left:112px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#FFFFFF 0%,#FFF6CE 14%,#FFE27A 21%,rgba(255,226,122,.42) 27%,rgba(255,214,120,.14) 48%,rgba(255,214,120,0) 70%)}
+#ring{position:absolute;left:139px;top:412px;width:250px;height:250px;transform:perspective(520px) rotateX(74deg)}#ring svg{display:block;animation:spin 14s linear infinite}
+#shield{position:absolute;left:104px;top:236px;width:316px;height:322px;border-radius:50%;background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.75) 0%,rgba(255,255,255,.1) 14%,rgba(255,255,255,0) 30%),radial-gradient(circle at 50% 50%,rgba(160,220,255,0) 58%,rgba(170,225,255,.35) 66%,rgba(255,190,240,.45) 69%,rgba(255,255,255,.8) 70.5%,rgba(255,255,255,0) 71.5%)}
+#bolt{position:absolute;inset:0;pointer-events:none}#bolt i{position:absolute;inset:0;background:#E3EAFF;opacity:0;animation:flash 6s linear infinite}
+.tabs{position:absolute;left:14px;right:14px;top:calc(var(--safe) + 8px);display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tabs button{flex:1;height:46px;border:0;border-radius:999px;background:transparent;color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}.tabs button b{font-size:12px;font-weight:500}.tabs button span{font-size:15px;font-weight:600}
+.tabs b svg{display:none;vertical-align:-1px;margin-right:3px}.tabs button.here b svg{display:inline}
+.tabs button[aria-selected=true]{background:var(--on);color:var(--onink)}
+#acts{position:absolute;right:14px;top:calc(var(--safe) + 72px);display:flex;gap:8px}#acts button{width:44px;height:44px;border:0;border-radius:50%;background:var(--glass);color:inherit;display:flex;align-items:center;justify-content:center}
+#loc[aria-pressed=true],#spk[aria-pressed=true]{background:var(--on);color:var(--onink)}#upd.busy svg{animation:spin 1s linear infinite}
+#nowbox{position:absolute;left:20px;top:calc(var(--safe) + 66px);max-width:200px;pointer-events:none;text-shadow:0 1px 12px var(--halo)}
+#temp{font-size:84px;line-height:1.02;letter-spacing:-3px}#cond{font-size:17px;font-weight:600;line-height:1.3;margin-top:2px;max-width:190px}#hilo,#updT,#locT{font-size:14px;font-weight:500;line-height:1.5}
+#speech{position:absolute;right:14px;bottom:calc(var(--w)*.825);width:min(48%,196px);background:rgba(255,255,255,.95);color:#10234F;border:0;border-radius:18px 18px 4px 18px;padding:9px 13px;font-family:Mali,sans-serif;font-weight:600;font-size:15px;line-height:1.4;text-align:left;white-space:pre-line;text-wrap:balance;box-shadow:0 8px 20px rgba(8,20,60,.25)}
+#meow{position:absolute;right:22px;bottom:calc(var(--w)*.56);background:#F6C760;color:#10234F;font-family:Mali,sans-serif;font-weight:700;font-size:18px;padding:6px 12px;border-radius:16px;opacity:0;pointer-events:none}#meow.on{animation:pop 1.6s ease-out forwards}
+@media(max-width:360px){#hilo{max-width:104px}#temp{font-size:66px}#acts{gap:4px}#acts button{width:38px;height:44px}}
+#sheet0{position:relative;margin-top:-30px;border-radius:30px 30px 0 0;background:var(--sheet);padding:15px 20px 0;display:flex;flex-direction:column;gap:22px;transition:background-color .9s}
+#cd{display:flex;align-items:center;gap:12px}#cd svg{flex:none;color:var(--B)}#cd b{display:block;font-size:16px;font-weight:600;line-height:1.35}#cd small{font-size:13px;color:var(--soft)}
+.st{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}.dust{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--chip);border-radius:20px;padding:9px 6px 9px 14px;margin:-3px 0}.dust .big{font-size:42px!important;line-height:1.12!important}.dust .lab{color:var(--ink)!important;font-weight:600;white-space:nowrap}.dust small{font-size:11px;font-weight:500;color:var(--soft)}.dust .sm{font-weight:600;white-space:nowrap}.st>div:not(.dust) .big{font-size:30px}.st .lab,.st .sm{white-space:nowrap;font-size:13px}
+@media(max-width:374px){.st{gap:8px}.dust{padding-left:10px}.dust .big{font-size:34px!important}.st>div:not(.dust) .big{font-size:25px}.st .lab,.st .sm{font-size:12px}.dust small{display:none}}
+@media(max-width:340px){.dust .sm{font-size:10.5px!important}}.st .lab{color:var(--soft)}.st .big{font-family:Mali,sans-serif;font-weight:700;font-size:36px;line-height:1.2}.st .sm{line-height:1.4}
+.sm{font-size:13px}.row{display:flex;justify-content:space-between;gap:8px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#scale{position:relative;height:12px;display:flex;gap:3px}#scale i{flex:1}#scale i:first-child{border-radius:6px 0 0 6px}#scale i:nth-child(4){border-radius:0 6px 6px 0}#pin{position:absolute;top:-7px;width:18px;height:26px;border-radius:9px;background:var(--ink);border:4px solid var(--sheet);transition:left .9s}
+#vs{display:flex;flex-wrap:wrap;gap:6px}#vs span{font-size:13px;padding:5px 12px}#vs:empty{display:none}
+.h2{margin:0;font-family:Mali,'IBM Plex Sans Thai',sans-serif;font-size:20px;font-weight:700;line-height:1.35}
+#route{position:relative;display:flex;margin-top:12px}#route::before{content:"";position:absolute;left:12%;right:12%;top:41px;height:3px;background:var(--chip)}
+#route>div{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:12px;line-height:1.4;color:var(--soft)}#route b{font-size:13px;color:var(--ink)}#route i{width:40px;height:40px;border-radius:50%;background:var(--chip);color:var(--ink);display:flex;align-items:center;justify-content:center}#route .v{font-family:Mali,sans-serif;font-weight:700;font-size:19px;color:var(--ink);line-height:1.3}
+#bars{display:flex;align-items:flex-end;gap:5px;height:72px;margin-top:12px}#bars i{flex:1;border-radius:6px 6px 3px 3px}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
+.link{border:0;background:var(--chip);color:var(--ink);border-radius:999px;min-height:44px;padding:0 16px;font-size:14px;font-weight:600;flex:none}
+#idx>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:10px 0;border-top:1px solid var(--chip);align-items:baseline}#idx>div:first-child{border-top:0}#idx .n{font-size:13px;color:var(--soft)}#idx .v{font-weight:600;text-align:right;grid-row:span 2;align-self:center}
+footer{font-size:12px;color:var(--mute);text-align:center;line-height:1.7}footer a{color:inherit}
+</style>
+<section id="hero" aria-label="ปราสาทริมน้ำของ Titan">
+<div class="sk x" id="k0" style="background:linear-gradient(#F0A9CB 0%,#F9C9D8 38%,#FFE8D4 68%);opacity:0"></div><div class="sk x" id="k1" style="background:linear-gradient(#2F8DE8 0%,#79BDF6 40%,#DDF2FF 68%);opacity:0"></div><div class="sk x" id="k2" style="background:linear-gradient(#E9749C 0%,#FF9D86 36%,#FFD68C 68%);opacity:0"></div><div class="sk x" id="k3" style="background:linear-gradient(#030820 0%,#0A1B50 36%,#2850A4 68%);opacity:0"></div><div class="sk x" id="tint" style="opacity:0"></div>
+<div id="stage">
+<div class="l" id="s-l0"><div class="x" id="moon" style="position:absolute;left:198px;top:80px;width:92px;opacity:0"><div style="position:absolute;left:-62px;top:-62px;width:216px;height:216px;border-radius:50%;background:radial-gradient(circle,rgba(190,215,255,.55) 0%,rgba(140,180,255,.18) 45%,rgba(140,180,255,0) 70%);animation:pulse 5s ease-in-out infinite"></div><img src="moon.webp" alt="" style="width:100%;display:block;position:relative;filter:brightness(1.28) saturate(.75)"></div><div id="sun" class="x" style="opacity:0"></div></div>
+<div class="l" id="s-l1"><div class="x" id="few" style="opacity:0"><div style="position:absolute;left:232px;top:196px;width:170px;animation:d1 22s ease-in-out -6s infinite alternate"><img src="cloud1.webp" alt="" style="width:100%;display:block;opacity:1"></div><div style="position:absolute;left:-60px;top:176px;width:150px;animation:d2 28s ease-in-out -15s infinite alternate"><img src="cloud2.webp" alt="" style="width:100%;display:block;opacity:0.9"></div></div><div class="x" id="many" style="opacity:0"><div style="position:absolute;left:-70px;top:6px;width:260px;animation:d1 18s ease-in-out -3s infinite alternate"><img src="cloud1.webp" alt="" style="width:100%;display:block;opacity:1"></div><div style="position:absolute;left:190px;top:-26px;width:270px;animation:d2 21s ease-in-out -9s infinite alternate"><img src="cloud2.webp" alt="" style="width:100%;display:block;opacity:1"></div><div style="position:absolute;left:90px;top:120px;width:230px;animation:d1 26s ease-in-out -14s infinite alternate"><img src="cloud2.webp" alt="" style="width:100%;display:block;opacity:1"></div><div style="position:absolute;left:-90px;top:146px;width:220px;animation:d2 24s ease-in-out -2s infinite alternate"><img src="cloud1.webp" alt="" style="width:100%;display:block;opacity:1"></div><div style="position:absolute;left:240px;top:146px;width:220px;animation:d1 20s ease-in-out -11s infinite alternate"><img src="cloud1.webp" alt="" style="width:100%;display:block;opacity:1"></div></div></div>
+<canvas class="l w" id="s-far" width="876" height="1256"></canvas>
+<div class="l x" id="s-l2"><img class="x" id="p0" alt="" style="position:absolute;left:-8px;top:-11px;width:406px;height:604px;opacity:0"><img class="x" id="p1" alt="" style="position:absolute;left:-8px;top:-11px;width:406px;height:604px;opacity:0"><img class="x" id="p2" alt="" style="position:absolute;left:-8px;top:-11px;width:406px;height:604px;opacity:0"><img class="x" id="p3" alt="" style="position:absolute;left:-8px;top:-11px;width:406px;height:604px;opacity:0"></div>
+<canvas class="l w" id="s-back" width="876" height="1256"></canvas>
+<div class="l" id="s-l3"><div id="ring"><svg viewBox="-120 -120 240 240" width="250" height="250" aria-hidden="true"><g fill="none" stroke="var(--orb)" stroke-width="3"><circle r="112"/><circle r="98" stroke-dasharray="4 10"/><path d="M0 -98L85 49H-85ZM0 98L85 -49H-85Z"/><circle r="49" stroke="#FFE08A"/></g><g fill="#FFE08A"><circle cy="-98" r="7"/><circle cx="85" cy="49" r="7"/><circle cx="-85" cy="49" r="7"/></g></svg></div><div style="position:absolute;left:182px;top:524px;width:160px;height:30px;border-radius:50%;background:radial-gradient(closest-side,rgba(5,12,30,.6),rgba(5,12,30,0))"></div>
+<canvas class="x" id="s-cat" width="512" height="620" style="position:absolute;left:134px;top:250px;width:256px;height:310px"></canvas><div class="x" id="shield" style="opacity:0"></div></div>
+<canvas class="l w" id="s-front" width="876" height="1256"></canvas>
+<button id="ball" aria-label="แตะลูกแก้วบนปราสาทเพื่อดูพยากรณ์ 7 วัน" style="left:72px;top:208px;width:98px;height:104px;border-radius:50%"></button>
+<button id="cast" aria-label="แตะให้ Titan ร่ายเวท" style="left:176px;top:262px;width:206px;height:286px"></button>
+</div>
+<div id="bolt" class="x" style="opacity:0"><i></i></div>
+<div id="nowbox"><div id="temp" class="h">--°</div><div id="cond">&nbsp;</div><div id="hilo"></div><div id="updT">กำลังโหลด…</div><div id="locT" role="status"></div></div>
+<div id="acts"><button id="loc" aria-pressed="false" aria-label="เลือกสถานที่ตามที่ฉันอยู่ตอนนี้"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3"/></svg></button><button id="upd" aria-label="อัปเดตข้อมูลอากาศ"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button><button id="vOpen" aria-label="ปรับเสียง Titan"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v6M5 14v6M12 4v2M12 10v10M19 4v9M19 17v3M3 12h4M10 8h4M17 15h4"/></svg></button><button id="spk" aria-pressed="false" aria-label="ให้ Titan อ่านสรุปอากาศให้ฟัง"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button></div>
+<button id="speech" aria-live="polite">…</button><span id="meow" aria-hidden="true">เมี้ยว!</span>
+<div class="tabs" role="tablist" aria-label="เลือกสถานที่">
+</div>
+</section>
+<div id="sheet0">
+<div id="noCfg" class="card row" style="align-items:center" hidden><span class="sm">ยังไม่ได้ตั้งสถานที่ของคุณ ตอนนี้แสดงกรุงเทพฯ</span><button class="link" data-setup style="background:var(--on);color:var(--onink)">ตั้งค่า</button></div>
+<section class="st"><div><div class="lab">ฝนวันนี้</div><div id="rain" class="big" style="color:var(--B)">--</div><div id="rainN" class="sm" style="color:var(--soft)">&nbsp;</div></div>
+<div class="dust"><div><div class="lab" id="aqL">ฝุ่น (AQI)</div><div id="aqV" class="big">--</div><div id="aqN" class="sm">&nbsp;</div></div>
+<div id="pmBox"><div class="lab">PM2.5 <small>µg/m³</small></div><div id="pm" class="big">--</div><div id="pmN" class="sm">&nbsp;</div></div></div>
+<div><div class="lab">รู้สึกเหมือน</div><div id="feel" class="big" style="color:var(--O)">--</div><div id="feelN" class="sm" style="color:var(--soft)">&nbsp;</div></div></section>
+<div id="cd" role="status"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3Q18 11 18 15A6 6 0 0 1 6 15Q6 11 12 3Z" fill="currentColor"/></svg><div><b id="cdT">กำลังดูฟ้า…</b><small id="cdS"></small></div></div>
+<div id="cold" class="card" role="status" hidden></div>
+<section><div id="aq" hidden><div id="scale" aria-hidden="true"><i style="background:#5CCB8E"></i><i style="background:#F3CF4B"></i><i style="background:#FF9A45"></i><i style="background:#F2647D"></i><span id="pin"></span></div>
+<div class="row sm" style="color:var(--soft);margin:9px 0 10px"><span id="aqT"></span><a href="https://www.iqair.com/th/" rel="noopener" style="color:inherit">AirVisual</a></div></div>
+</section>
+<div id="vs"></div>
+<section><h2 class="h2" id="cmL">ช่วงเดินทาง</h2><div id="route"></div><div class="note" style="margin-top:8px">PM ในแถวนี้เป็นค่าพยากรณ์จากแบบจำลอง</div></section>
+<section><div class="row" style="align-items:center"><div><h2 class="h2">ฝน 12 ชั่วโมง</h2><div id="stripN" class="sm" style="color:var(--soft)"></div></div><button class="link" id="wk">ดู 7 วัน</button></div>
+<div id="bars" role="img" aria-label="กราฟโอกาสฝน 12 ชั่วโมงข้างหน้า"></div><div id="ticks" class="ticks"></div></section>
+<section><h2 class="h2" style="margin-bottom:4px">วันนี้ทำอะไรดี</h2><div id="idx"></div></section>
+<button class="btn" id="shareBtn" style="align-self:center">สร้างการ์ดแชร์อากาศวันนี้</button>
+<button class="link" data-setup style="align-self:center">ตั้งค่าสถานที่</button>
+<footer>พยากรณ์จาก <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> · AQI จาก AirVisual · PM2.5 ตอนนี้คำนวณกลับจาก AQI ตามเกณฑ์ US EPA<br>แตะ Titan ให้ร่ายเวท · แตะลูกแก้วบนปราสาทดู 7 วัน</footer>
+</div>
+</main>
+
+
+<style>
+.meter{display:flex;gap:6px}.meter div{flex:1;display:flex;flex-direction:column;gap:4px}.meter b{height:10px;border-radius:999px;display:block}
+.meter span{font-size:12px}.meter small{font-size:11px;color:var(--mute)}
+.wtitan{display:flex;align-items:flex-end;gap:10px}
+.wball{width:112px;height:112px;flex:none;border-radius:50%;background:var(--chip);overflow:hidden}.wball img{width:100%;height:100%;display:block;object-fit:cover}
+.bub{background:var(--chip);color:var(--ink);border-radius:18px 18px 18px 4px;padding:10px 14px;font-family:Mali,sans-serif;font-weight:600;font-size:15px;margin-bottom:18px;white-space:pre-line}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--soft)}.legend span{display:inline-flex;align-items:center;gap:6px}
+.chart{width:100%;height:auto;display:block}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--soft);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on);font-weight:600}
+</style>
+<section id="v-water" class="view sub" hidden>
+<div class="top"><i></i><div class="row" style="align-items:flex-start"><div><div class="h vt">น้ำเจ้าพระยา</div><div class="lab">ช่วงปากเกร็ด นนทบุรี</div><div id="wChip" class="pill" style="display:inline-block;margin-top:8px;padding:4px 14px;font-weight:600"></div></div></div></div>
+<div id="wBody" class="view body"><div class="card">กำลังดึงข้อมูลระดับน้ำ…</div></div>
+</section>
+
+<section id="v-dust" class="view sub" hidden>
+<div class="top"><i></i><div class="row" style="align-items:flex-start"><div><div class="h vt">ฝุ่นรอบปากเกร็ด</div><div class="lab" id="dSub">PM2.5 จากแบบจำลอง (µg/m³)</div></div></div></div>
+<div id="dBody" class="view body"><div class="card">กำลังดึงค่าฝุ่น…</div></div>
+</section>
+
+<section id="v-month" class="view sub" hidden>
+<div class="top"><i></i><div class="row" style="align-items:flex-start"><div><div class="h vt" id="mTitle">สรุปฝุ่นประจำเดือน</div><div class="lab" id="mSub"></div></div></div></div>
+<div id="mBody" class="view body"><div class="card">กำลังรวบรวมข้อมูลทั้งเดือน…</div></div>
+</section>
+</div>
+
+<nav class="tabbar" aria-label="เมนูหลัก">
+<a href="#home" data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z" fill="currentColor"/></svg>วันนี้</a>
+<a href="#dust" data-v="dust"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="8" r="2.2" fill="currentColor"/><circle cx="15" cy="6" r="1.6" fill="currentColor"/><circle cx="17" cy="13" r="2.4" fill="currentColor"/><circle cx="9" cy="16" r="1.8" fill="currentColor"/><circle cx="13" cy="19" r="1.2" fill="currentColor"/></svg>ฝุ่น</a>
+<a href="#water" data-v="water"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 15q2.5-2 5 0t5 0 5 0 5 0M2 19q2.5-2 5 0t5 0 5 0 5 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M12 3v8M9 8l3 3 3-3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>น้ำ</a>
+<a href="#month" data-v="month"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 13l1 2.2 2.4.2-1.8 1.6.6 2.3-2.2-1.3-2.2 1.3.6-2.3-1.8-1.6 2.4-.2z" fill="currentColor"/></svg>สรุปเดือน</a>
+</nav>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,10,30,.55)}
+#sheet[hidden]{display:none}
+#vsheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,10,30,.55)}#vsheet[hidden]{display:none}#vsheet .in{width:100%;max-width:480px;background:var(--sheet);border-radius:28px 28px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:12px;position:relative}
+.vlink{background:none;border:0;padding:0;color:var(--gold);font:inherit;text-decoration:underline}.vrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:15px;color:var(--soft)}.vrow input,.vrow select{width:100%;accent-color:var(--on)}.vrow select{min-height:44px;border-radius:12px;background:var(--chip);color:var(--ink);border:1px solid var(--line);padding:0 10px;font:inherit}.vtry{min-height:52px;border-radius:16px;border:0;background:var(--on);color:var(--onink);font-weight:700;font-size:17px}
+#sheet .in{width:100%;max-width:480px;max-height:92vh;overflow:auto;background:var(--sheet);border-radius:28px 28px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:12px}
+.day{display:flex;gap:12px;align-items:center}
+.day .ic{flex:none;width:48px;height:48px}
+.close{align-self:flex-end;height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--chip)}
+</style>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" hidden>
+<div class="in">
+<button class="close" id="shX">ปิด</button>
+<div id="shT" class="h" style="font-size:26px">ลูกแก้วทำนาย 7 วัน</div>
+<div class="lab" id="shS" style="margin-top:-8px"></div>
+<div id="week" class="card"></div>
+<div id="days" style="display:flex;flex-direction:column;gap:12px"></div>
+</div>
+</div>
+
+<style>#noCfg[hidden],#pMore[hidden]{display:none!important}#psheet{position:fixed;inset:0;z-index:21;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,10,30,.55)}#psheet[hidden]{display:none}#psheet .in{width:100%;max-width:480px;box-sizing:border-box;background:var(--sheet);border-radius:28px 28px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;gap:12px;max-height:88vh;overflow:auto}#psheet textarea{width:100%;box-sizing:border-box;height:92px;border:0;border-radius:16px;padding:12px;background:var(--chip);color:var(--ink);font:16px/1.4 ui-monospace,monospace;resize:none;word-break:break-all}#psheet .b{display:flex;gap:8px;flex-wrap:wrap}#psheet .b button{flex:1}</style>
+<div id="psheet" role="dialog" aria-modal="true" aria-labelledby="pT" hidden><div class="in">
+<div class="row" style="align-items:center"><h2 class="h2" id="pT">ตั้งค่าสถานที่</h2><button class="link" id="pX">ปิด</button></div>
+<div id="pNow" class="sm" style="color:var(--soft);line-height:1.7"></div>
+<label for="pCode" class="sm">วางรหัสตั้งค่า (ขึ้นต้นด้วย AK1.)</label>
+<textarea id="pCode" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+<div id="pMsg" role="status" class="sm" style="color:var(--R);font-weight:600"></div>
+<div class="b"><button class="link" id="pPaste">วางจากคลิปบอร์ด</button><button class="link" id="pSave" style="background:var(--on);color:var(--onink)">บันทึก</button></div>
+<div class="b" id="pMore"><button class="link" id="pCopy">คัดลอกรหัสของเครื่องนี้</button><button class="link" id="pClear">ลบออกจากเครื่องนี้</button></div>
+<div class="note">สถานที่กับเวลาเก็บอยู่ในเครื่องนี้เท่านั้น ไม่ได้อยู่ในเว็บ</div>
+</div></div>
+<div id="vsheet" role="dialog" aria-modal="true" aria-labelledby="vT" hidden>
+<div class="in">
+<button class="close" id="vX">ปิด</button>
+<div id="vT" class="h" style="font-size:24px">เสียงของ Titan</div>
+<div class="lab" style="margin:-6px 0 12px">เลือกแบบที่ชอบ แล้วกด "ลองฟัง"</div>
+<div class="seg" id="vPre" style="flex-wrap:wrap">
+<button data-p="1.45" data-r="1.08" aria-pressed="false">เด็กหญิง</button>
+<button data-p="1.3" data-r="1.02" aria-pressed="false">สดใส</button>
+<button data-p="1.15" data-r="0.95" aria-pressed="false">หวานนุ่ม</button>
+<button data-p="1" data-r="1" aria-pressed="false">ปกติ</button>
+</div>
+<label class="vrow">ความแหลมของเสียง <b id="vPv"></b><input type="range" id="vP" min="0.8" max="2" step="0.05"></label>
+<label class="vrow">ความเร็ว <b id="vRv"></b><input type="range" id="vR" min="0.7" max="1.4" step="0.05"></label>
+<label class="vrow">เสียงในเครื่อง<select id="vV"></select></label>
+<div class="lab" style="font-size:13px">เสียงแหบหรือเพี้ยน ให้ลดความแหลมลง แต่ละเสียงในเครื่องฟังต่างกัน ลองสลับดูได้</div>
+<button id="vTry" class="vtry">▶ ลองฟัง</button>
+</div>
+</div>
+
+<div id="share" role="dialog" aria-modal="true" aria-labelledby="sgT" hidden style="position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,10,30,.55)">
+<div class="in" style="width:100%;max-width:480px;max-height:92vh;overflow:auto;background:var(--sheet);border-radius:28px 28px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:12px">
+<button class="close" id="sgX">ปิด</button>
+<div id="sgT" class="h" style="font-size:24px">การ์ดอากาศวันนี้</div>
+<img id="sgImg" alt="การ์ดอากาศวันนี้กับน้อง Titan" style="width:100%;border-radius:18px;background:var(--chip);aspect-ratio:4/5">
+<div style="display:flex;gap:10px"><button class="btn" id="sgShare" style="flex:1">แชร์</button><a class="btn ghost" id="sgSave" download="akard-today.png" style="flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none">บันทึกรูป</a></div>
+<div class="note">บน iPhone ถ้ากดบันทึกไม่ได้ ให้กดค้างที่รูปแล้วเลือก "บันทึกไปยังรูปภาพ"</div>
+</div>
+</div>
+<style>#share[hidden]{display:none!important}</style>
+
+<script src="scene.js"></script>
+<script>
+{
+/* Places and times are personal: they live on this phone, never in this file. */
+const cfgRead=t=>{const m=/AK1\.([\w-]+)/.exec(t||'');if(!m)return null;try{const c=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0)))),T=(x,n)=>typeof x==='string'&&x.length>0&&x.length<=n&&!/[<>"&]/.test(x);
+ const ok=c.v===1&&Array.isArray(c.places)&&c.places.length>0&&c.places.length<=4&&c.places.every(p=>/^[a-d]$/.test(p.id)&&T(p.label,14)&&T(p.name,24)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180)&&Array.isArray(c.day)&&c.day.length<=5&&c.day.every(d=>/^\d\d:\d\d$/.test(d[0])&&c.places.some(p=>p.id===d[1])&&T(d[2],20));return ok?c:null}catch(e){return null}};
+const CFGCODE=(()=>{try{return localStorage.getItem('akard.cfg')}catch(e){return null}})(),CFG=cfgRead(CFGCODE);
+const PLACES=Object.fromEntries((CFG?CFG.places:[{id:'a',label:'กรุงเทพฯ',name:'สยาม',lat:13.746,lon:100.534}]).map(p=>[p.id,p]));
+/* numbers and text from the weather services never become markup */
+const scrub=x=>typeof x==='string'?x.replace(/[<>"&]/g,''):Array.isArray(x)?x.map(scrub):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k.replace(/[<>"&]/g,''),scrub(v)])):x;
+const J=r=>r.json().then(scrub);
+const CF={G:'#7EE0A8',Y:'#F6DD6A',O:'#FFAA5C',R:'#FF9AA8',B:'#9FD3FF'},CL={G:'#0F7A45',Y:'#8A6100',O:'#B8430C',R:'#C0264A',B:'#1D5FD0'},C={...CF}; // CF = fills, C = text (darker by day)
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let place=store.get('akard.place')||'';if(!PLACES[place])place=Object.keys(PLACES)[0];
+const data={};let tip=0;
+
+/* ---------- Titan ---------- */
+const face=(k,label,st='')=>`<img src="face${k&&k!=='none'?'-'+k:''}.webp?v=2" alt="${esc(label)}" style="${st}">`;
+const COSTUMES={none:'ไม่ใส่หมวก',wizard:'หมวกพ่อมด',santa:'ซานต้า',party:'ปาร์ตี้ปีใหม่',straw:'สงกรานต์',astro:'นักบินอวกาศ'};
+function festival(d=new Date()){const m=d.getMonth()+1,x=d.getDate();if(m===12&&x>=20&&x<=26)return'santa';if((m===12&&x>=30)||(m===1&&x<=2))return'party';if(m===4&&x>=12&&x<=16)return'straw';return null}
+const FEST_LINE={santa:'เมอร์รี่คริสต์มาสเมี้ยว!',party:'สวัสดีปีใหม่เมี้ยว ขอให้ฟ้าใสทั้งปี!',straw:'สุขสันต์วันสงกรานต์ เล่นน้ำระวังแดดนะ'};
+function costume(){const c=store.get('akard.costume');if(c&&c!=='auto'&&COSTUMES[c])return c;return festival()||'none'}
+
+/* ---------- helpers ---------- */
+const pmBand=v=>v==null?['ไม่มีข้อมูล',C.B,CF.B]:v>75?['มีผลต่อสุขภาพ',C.R,CF.R]:v>37.5?['เริ่มมีผลต่อสุขภาพ',C.O,CF.O]:v>25?['ปานกลาง',C.Y,CF.Y]:v>15?['ดี',C.G,CF.G]:['ดีมาก',C.B,CF.B];
+const hhmm=s=>s.slice(11,16);
+const r0=Math.round;
+const TH_DAY=['อา','จ','อ','พ','พฤ','ศ','ส'],TH_MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const dayName=d=>{const t=new Date(d+'T12:00:00');return `${TH_DAY[t.getDay()]} ${t.getDate()} ${TH_MON[t.getMonth()]}`};
+function scene(code,prec){if(code>=95)return'storm';if(code===65||code===82||(code>=61&&code<=67&&prec>=4))return'heavyRain';if((code>=51&&code<=67)||(code>=80&&code<=82))return'lightRain';if(code<=1)return'sunny';return'cloudy'}
+const COND={0:'ฟ้าใส',1:'แดดจ้า มีเมฆบางส่วน',2:'มีเมฆบางส่วน',3:'เมฆมาก',45:'มีหมอก',48:'มีหมอก',51:'ฝนปรอยๆ',53:'ฝนปรอยๆ',55:'ฝนปรอยหนาแน่น',61:'ฝนตกเบา',63:'ฝนตกปานกลาง',65:'ฝนตกหนัก',80:'ฝนตกเป็นช่วงๆ',81:'ฝนตกหนักเป็นช่วงๆ',82:'ฝนตกหนักมาก',95:'พายุฝนฟ้าคะนอง',96:'พายุฝนฟ้าคะนอง ลูกเห็บ',99:'พายุฝนฟ้าคะนอง ลูกเห็บ'};
+const condOf=(c,day)=>c<=1&&!day?'ฟ้าโปร่ง':(COND[c]||'มีเมฆ');
+function heatIndex(t,rh){if(t<27)return t;const F=t*9/5+32;const H=-42.379+2.04901523*F+10.14333127*rh-.22475541*F*rh-.00683783*F*F-.05481717*rh*rh+.00122874*F*F*rh+.00085282*F*rh*rh-.00000199*F*F*rh*rh;return (H-32)*5/9}
+const hiBand=h=>h>=52?['อันตรายมาก',C.R]:h>=42?['อันตราย',C.R]:h>=33?['เตือนภัย',C.O]:h>=27?['เฝ้าระวัง',C.Y]:['สบายตัว',C.G];
+
+/* ---------- data ---------- */
+async function load(p,force){
+ const key='akard.data.'+p,c=store.get(key);
+ if(c&&!force&&Date.now()-c.at<10*60e3)return c;
+ const {lat,lon}=PLACES[p];
+ const w=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code,uv_index,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset&minutely_15=precipitation&timezone=Asia%2FBangkok&past_days=3&forecast_days=8`;
+ const a=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5&hourly=pm2_5&timezone=Asia%2FBangkok&past_days=3&forecast_days=5`;
+ const [W,A]=await Promise.all([fetch(w).then(r=>{if(!r.ok)throw r.status;return J(r)}),fetch(a).then(r=>r.ok?J(r):null).catch(()=>null)]);
+ const d={at:Date.now(),W,A};store.set(key,d);return d;
+}
+
+/* ---------- derive ---------- */
+function derive(d){
+ const W=d.W,A=d.A,cur=W.current,H=W.hourly,D=W.daily;
+ const nowKey=cur.time.slice(0,13)+':00';let i=H.time.indexOf(nowKey);if(i<0)i=0;
+ const today=cur.time.slice(0,10);let di=D.time.indexOf(today);if(di<0)di=0;
+ const hr=+cur.time.slice(11,13);
+ let pm=null,pmY=null,pmH={};
+ if(A){pm=A.current?.pm2_5??null;A.hourly.time.forEach((t,k)=>{const v=A.hourly.pm2_5[k];if(v!=null)(pmH[t.slice(0,10)]=pmH[t.slice(0,10)]||[]).push(v)});const ai=A.hourly.time.indexOf(nowKey);if(ai>=24)pmY=A.hourly.pm2_5[ai-24];}
+ if(pm!=null)pm=r0(pm);
+ const pmAt=t=>{if(!A)return null;const k=A.hourly.time.indexOf(t);return k<0?null:r0(A.hourly.pm2_5[k])};
+ const sc=scene(cur.weather_code,cur.precipitation);
+ const sr=D.sunrise[di],ss=D.sunset[di];const mins=s=>+s.slice(11,13)*60+ +s.slice(14,16);const nm=hr*60+ +cur.time.slice(14,16);
+ const phase=nm<mins(sr)-40||nm>mins(ss)+50?'night':nm<mins(sr)+70?'dawn':nm>mins(ss)-70?'dusk':'day';
+ const probs=H.precipitation_probability.slice(i,i+12);
+ const hi=heatIndex(cur.temperature_2m,cur.relative_humidity_2m);
+ // minutely countdown
+ const M=W.minutely_15;let cd=null;
+ if(M){let m=M.time.findIndex(t=>t>=cur.time.slice(0,16));if(m<0)m=0;const nx=M.precipitation.slice(m,m+9),tm=M.time.slice(m,m+9);
+  const raining=cur.precipitation>0.1||(nx[0]||0)>0.1;
+  if(raining){const k=nx.findIndex(v=>v<0.1);cd={rain:true,stop:k>0?hhmm(tm[k]):null}}
+  else{const k=nx.findIndex(v=>v>=0.1);if(k>=0){const t=tm[k];cd={rain:false,inMin:Math.max(5,(mins(t)-nm+1440)%1440)}}}}
+ let laterP=0,laterT=null;probs.forEach((p,k)=>{if(p>laterP){laterP=p;laterT=H.time[i+k]}});
+ const at=t=>{const k=H.time.indexOf(t);return k<0?null:{t:r0(H.temperature_2m[k]),p:H.precipitation_probability[k],pm:pmAt(t),c:H.weather_code[k]}};
+ const nextDay=D.time[di+1];
+ const prevMin=di>=3?(D.temperature_2m_min[di-1]+D.temperature_2m_min[di-2]+D.temperature_2m_min[di-3])/3:null,todayMin=D.temperature_2m_min[di],tomMin=D.temperature_2m_min[di+1];
+ const cold=prevMin!=null&&((prevMin-todayMin>=3.5&&todayMin<=22)||(prevMin-tomMin>=3.5&&tomMin<=22))?{min:Math.min(todayMin,tomMin),drop:r0(prevMin-Math.min(todayMin,tomMin)),tom:tomMin<todayMin}:null;
+ const useTomorrow=hr>=17||hr<4;const cday=useTomorrow?(hr<4?today:nextDay):today;
+ return{at,today,cday,cold,cur,sc,phase,pm,pmY,pmH,probs,ptimes:H.time.slice(i,i+12),yT:i>=24?H.temperature_2m[i-24]:null,hi,cd,laterP,laterT,D,di,uvMax:D.uv_index_max[di],uvNow:H.uv_index[i],
+  rainToday:D.precipitation_probability_max[di],next2:Math.max(D.precipitation_probability_max[di+1]??0,D.precipitation_probability_max[di+2]??0),
+  next6:Math.max(...H.precipitation_probability.slice(i,i+6)),hr,night:hr>=20||hr<5,
+  cm:{label:useTomorrow?'พรุ่งนี้':'วันนี้',am:at(cday+'T07:00'),pmx:at(cday+'T17:00')},
+  tom:{d:nextDay,hi:D.temperature_2m_max[di+1],lo:D.temperature_2m_min[di+1],p:D.precipitation_probability_max[di+1],c:D.weather_code[di+1],pm:pmH[nextDay]?r0(pmH[nextDay].reduce((a,b)=>a+b,0)/pmH[nextDay].length):null}};
+}
+
+/* ---------- sky & theme ---------- */
+const THEME=[
+ {sky:'#3A1F47',halo:'#FFFFFFCC',orb:'#FF9CC4',glass:'#FFFFFF99',sheet:'#FFFFFF',card:'#FDF3F6',chip:'#FBE3EA',line:'#E9C6D2',on:'#3A1F47',onink:'#FFFFFF',meta:'#F0A9CB',g:['#F0A9CB','#F9C9D8','#FFE8D4']},
+ {sky:'#08204F',halo:'#FFFFFF99',orb:'#8FE9FF',glass:'#FFFFFF99',sheet:'#FFFFFF',card:'#F0F6FE',chip:'#DCEBFB',line:'#BBD3EE',on:'#164AA8',onink:'#FFFFFF',meta:'#2F8DE8',g:['#2F8DE8','#79BDF6','#DDF2FF']},
+ {sky:'#33113F',halo:'#FFFFFF88',orb:'#FFB45E',glass:'#FFFFFF8C',sheet:'#FFFFFF',card:'#FFF4EE',chip:'#FFE2D3',line:'#EFC3AE',on:'#6B2A5E',onink:'#FFFFFF',meta:'#E9749C',g:['#E9749C','#FF9D86','#FFD68C']},
+ {sky:'#F3F7FF',halo:'#050D2CCC',orb:'#8FE9FF',glass:'rgba(29,58,128,.8)',sheet:'#071130',card:'#0D1D49',chip:'#17306D',line:'#2A488C',on:'#F6C760',onink:'#10234F',meta:'#030820',g:['#030820','#0A1B50','#2850A4']}];
+const TNAME=['dawn','day','dusk','night'];
+let SC=null,spell=0,spT=0;
+const demo=(new URLSearchParams(location.search).get('demo')||'').split(',');
+const clockPhase=()=>{const h=(new Date().getUTCHours()+7+new Date().getUTCMinutes()/60)%24;return h<5.7||h>18.7?3:h<7.7?0:h>16.8?2:1};
+/* T: 0 dawn 1 day 2 dusk 3 night · X: 0 clear 1 cloud 2 rain 3 storm · dust on/off */
+function paint(T,X,dust,bolt){
+ const p=THEME[T],n=T===3,wet=X>=2,clear=X===0&&!dust,R=document.documentElement.style,o=(id,v)=>{$(id).style.opacity=v},dark=X===3;
+ const v={sky:dark?'#F3F7FF':p.sky,halo:dark?'#141C3ACC':p.halo,glass:dark?'rgba(43,55,96,.8)':p.glass,orb:p.orb,sheet:p.sheet,card:p.card,chip:p.chip,line:p.line,on:p.on,onink:p.onink,ink:n?'#F3F7FF':'#10234F',soft:n?'#A9BCE6':'#52617F',mute:n?'#93A7D6':'#5C6A88',gold:n?'#F6C760':'#8A6100',P:n?'#C9B6FF':'#6A4FC4',skyg:`linear-gradient(${p.g[0]},${p.g[1]} 55%,${p.g[2]})`,plate:`url(plate-${TNAME[T]}.webp)`};
+ Object.assign(C,n?CF:CL);Object.entries({...v,...C}).forEach(([k,x])=>R.setProperty('--'+k,x));R.colorScheme=n?'dark':'light';
+ document.querySelector('meta[name=theme-color]').content=dark?'#1A2344':p.meta;
+ for(let k=0;k<4;k++){o('k'+k,+(k===T));const im=$('p'+k);if(k===T&&!im.getAttribute('src'))im.src=`plate-${TNAME[k]}.webp`;im.style.opacity=+(k===T)}
+ $('tint').style.background=dust?(n?'#4B3A30':'#D0A56E'):['#FFFFFF',n?'#1B2747':'#B9C6D4',n?'#0E1730':'#6F88A6','#1A2344'][X];o('tint',dust?.5:[0,.5,.72,.9][X]);
+ $('s-l2').style.filter=dust?'sepia(.45) saturate(.8) brightness(.95)':['none','saturate(.82) brightness(.96)','saturate(.65) brightness(.82)',n?'saturate(.7) brightness(.85)':'saturate(.5) brightness(.5)'][X];
+ $('s-l1').style.filter=dark?'brightness(.45) sepia(1) hue-rotate(195deg) saturate(1.1)':n?'brightness(.4) sepia(1) hue-rotate(186deg) saturate(1.9)':wet?'brightness(.78)':T===2?'sepia(.45) saturate(2) hue-rotate(-22deg)':T===0?'sepia(.2) saturate(1.6) hue-rotate(-40deg)':'none';
+ o('sun',!n&&!wet?(X===1?.35:1):0);$('sun').style.top=['150px','46px','176px','60px'][T];o('moon',n&&!wet?(X===1?.4:1):0);o('many',X>0?1:0);o('few',clear?(n?.5:.95):0);o('shield',wet?1:0);o('bolt',bolt?1:0);
+ if(SC)SC.sim={T,X,night:n,wet,clear,dust,orb:p.orb};
+}
+const fit=()=>document.documentElement.style.setProperty('--s',$('hero').clientWidth?($('hero').clientWidth/390).toFixed(4):1);
+
+/* ---------- words ---------- */
+function advice(x){
+ const L=[],P=PLACES[place].name;
+ if(x.night){
+  const t=x.tom;L.push(x.cd&&x.cd.rain||x.sc==='storm'||x.sc==='heavyRain'?'ฝนตกอยู่ นอนอุ่นๆ นะเมี้ยว':'ราตรีสวัสดิ์เมี้ยว');
+  if(t.p>=50)L.push(`พรุ่งนี้ฝน ${t.p}% พกร่มด้วยนะ`);else if(t.pm!=null&&t.pm>37.5)L.push('พรุ่งนี้ฝุ่นเยอะ อย่าลืมหน้ากาก');else L.push(`พรุ่งนี้ ${r0(t.lo)}–${r0(t.hi)}° อากาศดีนะ`);
+  return L.join('\n');
+ }
+ if(x.sc==='storm')L.push('พายุเข้า! อยู่ในอาคาร ห่างต้นไม้ใหญ่นะ');
+ else if(x.cd&&x.cd.rain)L.push(x.sc==='heavyRain'?'ฝนหนักมาก เลี่ยงถนนน้ำขังนะเมี้ยว':'ฝนตกอยู่ กางร่มด้วยนะเมี้ยว');
+ else if(x.cd&&!x.cd.rain)L.push(`ฝนจะมาในอีก ~${x.cd.inMin} นาที พกร่มนะเมี้ยว`);
+ if(x.pm!=null&&x.pm>75)L.push('ฝุ่นหนักมาก อยู่ในบ้านดีกว่า!');
+ else if((x.pm!=null&&x.pm>37.5)||aqOf(place)?.aqi>100)L.push('ฝุ่นเยอะ ใส่หน้ากากก่อนออกนะ');
+ if(L.length<2&&x.hi>=42)L.push('ร้อนอันตราย อยู่ในร่มเยอะๆ นะ');
+ if(L.length<2&&x.sc==='sunny'&&x.uvMax>=8&&x.hr<16)L.push('แดดแรง ทาครีมกันแดดด้วย');
+ if(L.length<2&&!x.cd&&x.laterP>=50)L.push(`ราว ${hhmm(x.laterT)} ฝนอาจตก พกร่มไว้`);
+ if(!L.length)L.push(x.pm!=null&&x.pm<=25&&!(aqOf(place)?.aqi>50)?'อากาศดีมาก เปิดหน้าต่างรับลมได้เลยเมี้ยว':'วันนี้อากาศโอเคนะเมี้ยว');
+ return L.slice(0,2).join('\n');
+}
+const EXTRAS=['ดื่มน้ำเยอะๆ นะเมี้ยว','วันนี้สู้ๆ นะ\nเดี๋ยว Titan เฝ้าฟ้าให้','แตะลูกแก้วบนปราสาท\nดูพรุ่งนี้ได้นะ','ขอขนมหน่อยได้ไหมเมี้ยว','อย่าลืมพักสายตาบ้างนะ'];
+
+/* ---------- AirVisual ---------- */
+let AQ=null;const POL={p2:'PM2.5',p1:'PM10',o3:'โอโซน',n2:'NO₂',s2:'SO₂',co:'CO'};
+async function loadAQ(){if(!CFG)return;try{const r=await fetch('https://raw.githubusercontent.com/patthaweesaw-pixel/akard/data/air-now.json',{cache:'no-cache'});if(r.ok)AQ=await J(r)}catch(e){}if(window._x)render()}
+function aqOf(p){const a=AQ?.places?.[p];return a&&Date.now()-new Date(a.ts)<4*36e5?a:null}
+const aqBand=v=>v>200?['แย่มาก',C.R]:v>150?['กระทบสุขภาพ',C.R]:v>100?['เริ่มกระทบ',C.O]:v>50?['ปานกลาง',C.Y]:['อากาศดี',C.G];
+const pmShort=v=>v==null?['ไม่มีข้อมูล',C.B]:v>75?['กระทบสุขภาพ',C.R]:v>37.5?['เกินเกณฑ์',C.O]:v>25?['ปานกลาง',C.Y]:v>15?['ดี',C.G]:['ดีมาก',C.B];
+/* US AQI back to PM2.5 (EPA 2024 breakpoints, the ones AirVisual uses) */
+const aqiToPm=a=>{const T=[[0,50,0,9],[51,100,9.1,35.4],[101,150,35.5,55.4],[151,200,55.5,125.4],[201,300,125.5,225.4],[301,500,225.5,325.4]],b=T.find(r=>a<=r[1])||T[5];return b[2]+(Math.min(a,500)-b[0])/(b[1]-b[0])*(b[3]-b[2])};
+/* measured when AirVisual says PM2.5 is the main pollutant, otherwise the forecast model */
+function pmNow(x){const a=aqOf(place);if(!a)return{v:x.pm};const v=r0(aqiToPm(a.aqi));return a.main==='p2'?{v,real:true}:{v:x.pm==null?null:Math.min(x.pm,v)}}
+function renderAQ(x){const a=aqOf(place),p=pmNow(x),[pl,pc]=pmShort(p.v);$('pm').textContent=p.v??'--';$('pm').style.color=pc;$('pmN').textContent=pl;$('pmN').style.color=pc;$('aq').hidden=!a;if(!a){$('aqV').textContent='--';$('aqV').style.color='';$('aqN').textContent='รอข้อมูล';$('aqN').style.color='';return}const b=aqBand(a.aqi);$('aqV').textContent=a.aqi;$('aqV').style.color=$('aqN').style.color=b[1];$('aqN').textContent=b[0];$('pin').style.left=`calc(${Math.min(a.aqi,200)/2}% - 9px)`;$('aqT').textContent=`มลพิษหลัก ${POL[a.main]??a.main} · วัดเมื่อ ${new Date(a.ts).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})}`}
+
+/* ---------- render ---------- */
+const WI={sun:'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.400',moon:'M19 14.500A7.500 7.500 0 1 1 9.500 5a6 6 0 0 0 9.500 9.500z',cloud:'M7 17a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 10a3.6 3.6 0 0 1 .4 7z',rain:'M7 14a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 7a3.6 3.6 0 0 1 .4 7zM8 17l-1 3M12.5 17l-1 3M17 17l-1 3'};
+const wi=(c,h)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${WI[c>=51?'rain':c>1?'cloud':h<6||h>=18?'moon':'sun']}"/></svg>`;
+function render(){
+ const d=data[place];if(!d)return;const x=derive(d);window._x=x;
+ const P=PLACES[place].name,cur=x.cur,day=!!cur.is_day,pm=pmNow(x).v,aq=aqOf(place)?.aqi;
+ const dusty=pm!=null&&pm>37.5||aq>100;
+ let T={dawn:0,day:1,dusk:2,night:3}[x.phase],X={sunny:0,cloudy:1,lightRain:2,heavyRain:2,storm:3}[x.sc],hz=dusty&&X<2;
+ if(demo[0]!==''){T=+demo[0];if(demo[1]!=null){X=+demo[1];hz=X===4;if(hz)X=0}}
+ paint(T,X,hz,X===3);renderAQ(x);
+ if(SC){SC.mask=dusty||demo[1]==='4';const c=demo[2]||costume();SC.hat=c==='none'?null:c;SC.kick()}
+ const ex=festival()?[FEST_LINE[festival()],...EXTRAS]:EXTRAS;$('speech').textContent=tip?ex[(tip-1)%ex.length]:advice(x);
+ // countdown
+ let t,s;
+ if(x.sc==='storm'){t='พายุฝนฟ้าคะนองแถว'+P;s=x.cd&&x.cd.stop?`น่าจะซาราว ${x.cd.stop}`:'ลมแรง ระวังฟ้าผ่า'}
+ else if(x.cd&&x.cd.rain){t='ฝนกำลังตกที่'+P;s=x.cd.stop?`น่าจะซาราว ${x.cd.stop}`:'ตกต่อเนื่องอีกอย่างน้อย 2 ชม.'}
+ else if(x.cd){t=`ฝนจะถึง${P}ในอีก ~${x.cd.inMin} นาที`;s='จากแบบจำลองราย 15 นาที'}
+ else{t='ไม่มีฝนใน 2 ชม. ข้างหน้า';s=x.laterP>=40?`อาจมีฝนราว ${hhmm(x.laterT)} (${x.laterP}%)`:'โอกาสฝนต่ำตลอด 12 ชม.'}
+ $('cdT').textContent=t;$('cdS').textContent=s;
+ const cb=$('cold');if(x.cold){cb.hidden=false;cb.innerHTML=`<b class="h" style="font-size:17px">ลมหนาวมาแล้วเมี้ยว!</b><div class="sm" style="color:var(--soft)">${x.cold.tom?'พรุ่งนี้เช้า':'เช้านี้'}ต่ำสุด ${r0(x.cold.min)}° เย็นลงราว ${x.cold.drop}° · หยิบเสื้อแขนยาว และลมนิ่งอาจทำให้ฝุ่นสะสม</div>`}else cb.hidden=true;
+ // now
+ $('temp').textContent=r0(cur.temperature_2m)+'°';$('cond').textContent=condOf(cur.weather_code,day);
+ $('hilo').textContent=`สูงสุด ${r0(x.D.temperature_2m_max[x.di])}° ต่ำสุด ${r0(x.D.temperature_2m_min[x.di])}°`;
+ $('feel').textContent=r0(cur.apparent_temperature)+'°';$('feelN').textContent=hiBand(x.hi)[0];
+ const vs=[];
+ if(x.yT!=null){const dt=r0(cur.temperature_2m-x.yT);vs.push(Math.abs(dt)<1?'อุณหภูมิพอๆ กับเมื่อวาน':dt>0?`ร้อนกว่าเมื่อวาน ${dt}°`:`เย็นกว่าเมื่อวาน ${-dt}°`)}
+ if(x.pm!=null&&x.pmY){const c=r0((x.pm-x.pmY)/x.pmY*100);vs.push(Math.abs(c)<10?'ฝุ่นพอๆ กับเมื่อวาน':c<=-45?'ฝุ่นลดลงราวครึ่งหนึ่ง':c>=90?'ฝุ่นเพิ่มขึ้นเกือบเท่าตัว':c>0?`ฝุ่นเพิ่มขึ้น ${c}%`:`ฝุ่นลดลง ${-c}%`)}
+ $('vs').innerHTML=vs.map(v=>`<span class="pill">${esc(v)}</span>`).join('');
+ $('rain').textContent=x.rainToday+'%';
+ $('rainN').textContent=x.cd&&x.cd.rain?'กำลังตกอยู่':x.laterP>=40?`เสี่ยงราว ${hhmm(x.laterT)}`:x.rainToday>=50?'พกร่มด้วย':'ไม่ต้องพกร่ม';
+ // rain bars
+ $('bars').innerHTML=x.probs.map((p,k)=>`<i style="height:${Math.max(6,r0(p*.72))}px;background:${p>=50?'var(--B)':'var(--line)'}" title="${hhmm(x.ptimes[k])} ${p}%"></i>`).join('');
+ $('ticks').innerHTML=[0,3,6,9,11].map(k=>`<span>${x.ptimes[k]?hhmm(x.ptimes[k]):''}</span>`).join('');
+ const firstWet=x.probs.findIndex(p=>p>=50);$('stripN').textContent=firstWet<0?'โอกาสต่ำ':firstWet===0?'มีฝนตอนนี้':`ฝนเริ่ม ~${hhmm(x.ptimes[firstWet])}`;
+ // route: weekdays follow the saved stops, weekends show the selected place
+ const wd=new Date(x.cday+'T12:00:00').getDay(),work=!!CFG&&wd>0&&wd<6,D8={};
+ const stops=work&&CFG?CFG.day:[['09:00',place,'สาย'],['13:00',place,'บ่าย'],['17:00',place,'เย็น'],['20:00',place,'ค่ำ']];
+ const near=(p,hm)=>{if(!data[p])return null;D8[p]=D8[p]||derive(data[p]);const h=+hm.slice(0,2);return D8[p].at(`${x.cday}T${String(h).padStart(2,'0')}:00`)};
+ $('cmL').textContent=(work?'เส้นทาง':CFG?'วันหยุด':'อากาศ')+x.cm.label;
+ $('route').innerHTML=stops.map(([hm,p,l])=>{const o=near(p,hm);return`<div><b>${hm}</b><i>${o?wi(o.c,+hm.slice(0,2)):''}</i><span class="v">${o?o.t+'°':'-'}</span><span>${l}</span><span>ฝน ${o?o.p:'-'}%</span><span>PM ${o?.pm??'-'}</span></div>`}).join('');
+ // what to do today
+ const raining=x.cd&&x.cd.rain||['heavyRain','storm'].includes(x.sc);
+ const L=[];
+ L.push(['ตากผ้า',...(raining||x.next6>=60?['ตากในร่ม','ฝนอาจตกใน 6 ชม.',C.R]:x.next6>=30?['ตากได้','เก็บก่อนฝนมา',C.Y]:['ตากได้เลย',cur.relative_humidity_2m<70?'แห้งไว':'ชื้น แห้งช้าหน่อย',C.G])]);
+ L.push(['ล้างรถ',...(x.next2>=60||raining?['รอก่อน','ฝนตกอีกใน 2 วัน',C.R]:x.next2>=30?['พอได้','อาจมีฝน',C.Y]:['ล้างได้','ไม่มีฝน 2 วัน',C.G])]);
+ L.push(['วิ่ง',...(raining?['งดวิ่งข้างนอก','ถนนลื่น',C.R]:aq>100||pm>37.5?['วิ่งในร่ม','ฝุ่นเกินเกณฑ์',C.R]:x.hi>=41?['เช้าตรู่/ค่ำ','ร้อนจัด',C.Y]:['วิ่งได้','อากาศเป็นใจ',C.G])]);
+ const uv=x.uvMax??0;L.push(['UV สูงสุดวันนี้',...(uv>=11?[r0(uv)+' · สูงสุด','เลี่ยงแดด 10–15 น.',C.R]:uv>=8?[r0(uv)+' · สูงมาก','ทาครีมกันแดด',C.R]:uv>=6?[r0(uv)+' · สูง','กางร่มกันแดด',C.O]:uv>=3?[r0(uv)+' · ปานกลาง','ไม่ต้องกังวลมาก',C.Y]:[r0(uv)+' · ต่ำ','ไม่ต้องกังวล',C.G])]);
+ L.push(['หน้าต่าง',...(raining?['ปิดไว้','กันฝนสาด',C.R]:pm>37.5?['ปิดไว้','ฝุ่นนอกบ้าน '+pm,C.R]:aq>100?['ปิดไว้','AQI '+aq,C.R]:aq>50?['เปิดได้บ้าง','AQI '+aq,C.Y]:pm>25?['เปิดได้บ้าง','เลี่ยงช่วงเช้า',C.Y]:['เปิดรับลม','อากาศสะอาด',C.G])]);
+ L.push(['เครื่องฟอกอากาศ',...(pm>37.5||aq>100?['เปิดเลย','โหมดอัตโนมัติ',C.O]:pm>25||aq>50?['เปิดเบาๆ','ระดับ 1',C.Y]:['ปิดได้','ประหยัดไฟ',C.G])]);
+ const [hl,hc]=hiBand(x.hi);L.push(['ดัชนีความร้อน',r0(x.hi)+'° · '+hl,x.hi>=42?'เสี่ยงฮีทสโตรก อยู่ในร่ม':x.hi>=33?'ดื่มน้ำบ่อยๆ':'สบายตัว',hc]);
+ $('idx').innerHTML=L.map(([k,v,n,c])=>`<div><span>${k}</span><span class="v" style="color:${c}">${esc(v)}</span><span class="n">${esc(n)}</span></div>`).join('');
+ const up=new Date(d.at);$('updT').textContent=`อัปเดต ${String(up.getHours()).padStart(2,'0')}:${String(up.getMinutes()).padStart(2,'0')}`;
+ if(render.T!==T){render.T=T;const v=(location.hash||'#home').slice(1);if(VIEWS[v])VIEWS[v]()}
+}
+
+/* ---------- sheet ---------- */
+function icon(c){
+ if(c>=95)return'<svg class="ic" viewBox="0 0 48 48"><path d="M12 28H36A8 8 0 0 0 36 12A11 11 0 0 0 15 11A9 9 0 0 0 12 28Z" fill="#6C7499"/><path d="M26 30L20 40H26L22 47L32 36H26L30 30Z" fill="#F6C760"/></svg>';
+ if(c>=51)return'<svg class="ic" viewBox="0 0 48 48"><path d="M12 30H36A8 8 0 0 0 36 14A11 11 0 0 0 15 13A9 9 0 0 0 12 30Z" fill="#A9B4D6"/><path d="M16 35L13 42M25 35L22 42M34 35L31 42" stroke="#9FD3FF" stroke-width="3" stroke-linecap="round"/></svg>';
+ if(c<=1)return'<svg class="ic" viewBox="0 0 48 48"><circle cx="24" cy="24" r="10" fill="#FFC75A"/><path d="M24 4V9M24 39V44M4 24H9M39 24H44M10 10L13.5 13.5M34.5 34.5L38 38M10 38L13.5 34.5M34.5 13.5L38 10" stroke="#FFC75A" stroke-width="3" stroke-linecap="round"/></svg>';
+ return'<svg class="ic" viewBox="0 0 48 48"><circle cx="30" cy="18" r="8" fill="#FFC75A"/><path d="M12 38H36A8 8 0 0 0 36 22A11 11 0 0 0 15 21A9 9 0 0 0 12 38Z" fill="#D9D4F2"/></svg>';
+}
+function openSheet(){
+ const d=data[place];if(!d)return;const x=window._x||derive(d);const D=x.D;
+ $('shS').textContent='ลูกแก้วบนปราสาทเห็นอนาคตของ'+PLACES[place].name+'แบบนี้…';
+ let h='';
+ $('week').innerHTML=weekSummary(x);
+ for(let k=x.di+1;k<=x.di+7&&k<D.time.length;k++){
+  const dt=D.time[k],arr=x.pmH[dt],pm=arr?r0(arr.reduce((a,b)=>a+b,0)/arr.length):null,[,pc]=pmBand(pm),p=D.precipitation_probability_max[k];
+  const tip=p>=60?'พกร่มติดตัวไว้':pm!=null&&pm>37.5?'ฝุ่นเยอะ ใส่หน้ากาก':D.uv_index_max[k]>=8?'แดดแรง ทาครีมกันแดด':p<20?'ตากผ้าได้เต็มที่':'อากาศโอเค';
+  h+=`<div class="card day">${icon(D.weather_code[k])}<div style="flex:1"><div class="row"><span class="h" style="font-size:17px">${dayName(dt)}</span><span class="h" style="font-size:17px">${r0(D.temperature_2m_min[k])}–${r0(D.temperature_2m_max[k])}°</span></div><div class="sm" style="color:var(--soft)">${esc(COND[D.weather_code[k]]||'มีเมฆ')} · <span style="color:var(--B)">ฝน ${p}%</span> · <span style="color:${pc}">PM ${pm??'-'}</span></div><div class="sm" style="color:var(--soft)">Titan: ${tip}</div></div></div>`;
+ }
+ $('days').innerHTML=h;$('sheet').hidden=false;$('shX').focus();
+}
+const closeSheet=()=>{$('sheet').hidden=true;$('wk').focus({preventScroll:true})};
+
+/* ---------- sound & speech ---------- */
+let ac;
+function meow(){
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+  o.type='triangle';o.frequency.setValueAtTime(620,t);o.frequency.exponentialRampToValueAtTime(1150,t+.12);o.frequency.exponentialRampToValueAtTime(560,t+.45);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.52)}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+ const m=$('meow');m.classList.remove('on');void m.offsetWidth;m.classList.add('on');
+}
+const VDEF={p:1.4,r:1.05,v:''};
+function vcfg(){return Object.assign({},VDEF,store.get('akard.voice')||{})}
+function thVoices(){const vs=speechSynthesis.getVoices().filter(v=>/^th/i.test(v.lang)),sc=v=>(/premium/i.test(v.name)?4:0)+(/enhanced|ปรับปรุง|natural|neural/i.test(v.name)?3:0)+(/kanya|narisa|premwadee|female|หญิง/i.test(v.name)?2:0)+(v.localService?1:0);return vs.sort((a,b)=>sc(b)-sc(a))}
+function voiceUtter(t){const c=vcfg(),u=new SpeechSynthesisUtterance(t.replace(/(?:น้อง\s*)?titan/gi,"ไททันเหมียว"));u.lang='th-TH';u.pitch=c.p;u.rate=c.r;u.volume=1;const vs=thVoices(),v=vs.find(x=>x.voiceURI===c.v)||vs[0];if(v)u.voice=v;return u}
+function vRender(){const c=vcfg();$('vP').value=c.p;$('vR').value=c.r;$('vPv').textContent=(+c.p).toFixed(2);$('vRv').textContent=(+c.r).toFixed(2);[...$('vPre').children].forEach(b=>b.setAttribute('aria-pressed',Math.abs(b.dataset.p-c.p)<.01&&Math.abs(b.dataset.r-c.r)<.01));const vs=thVoices();$('vV').innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}</option>`).join(''):'<option value="">เสียงภาษาไทยของเครื่อง</option>';if(c.v&&vs.some(v=>v.voiceURI===c.v))$('vV').value=c.v}
+function vSave(o){store.set('akard.voice',Object.assign(vcfg(),o));vRender()}
+function vTry(){if(!('speechSynthesis' in window))return;speechSynthesis.cancel();speechSynthesis.speak(voiceUtter('เมี้ยว Titan เองค่ะ วันนี้ฟ้าใส ฝุ่นน้อย ออกไปเที่ยวได้เลยน้า อย่าลืมดื่มน้ำเยอะๆ นะคะ'))}
+function speak(){
+ const b=$('spk');if(!('speechSynthesis' in window)){$('speech').textContent='มือถือเครื่องนี้ยังอ่านออกเสียงไม่ได้นะเมี้ยว';return}
+ if(speechSynthesis.speaking){speechSynthesis.cancel();b.setAttribute('aria-pressed','false');return}
+ const x=window._x;if(!x)return;const [pl]=pmBand(x.pm);
+ const pmSay=x.pm==null?'ไม่รู้เลยค่า':x.pm>75?`${x.pm} เยอะมากๆ เลย ใส่หน้ากากด้วยน้า`:x.pm>37.5?`${x.pm} เริ่มเยอะแล้วน้า ใส่หน้ากากหน่อยนะคะ`:`${x.pm} ${pl}ค่ะ`;
+ const txt=`เมี้ยว~ Titan มารายงานอากาศที่${PLACES[place].name}น้า ตอนนี้ ${r0(x.cur.temperature_2m)} องศา ${condOf(x.cur.weather_code,!!x.cur.is_day)}ค่ะ วันนี้โอกาสฝน ${x.rainToday} เปอร์เซ็นต์${x.rainToday>=50?' พกร่มไปด้วยน้า':''} ฝุ่นพีเอ็มสองจุดห้า ${pmSay}. ${$('speech').textContent.replace(/\n/g,' ')} เมี้ยว~`;
+ const say=txt.replace(/~/g,'').replace(/(\d+(?:\.\d+)?)\s*°?\s*[–—-]\s*(\d+(?:\.\d+)?)/g,'$1 ถึง $2').replace(/°/g,' องศา').replace(/%/g,' เปอร์เซ็นต์').replace(/µg\/m³/g,'').replace(/[·•]/g,', ').replace(/(\d{1,2}):(\d{2})/g,(m,h,mm)=>`${+h} นาฬิกา${mm==='00'?'':' '+(+mm)+' นาที'}`).replace(/\bUV\b/g,'ยูวี').replace(/PM2\.5/gi,'พีเอ็มสองจุดห้า');
+ const u=voiceUtter(say);
+ u.onend=u.onerror=()=>b.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');speechSynthesis.speak(u);
+}
+
+/* ---------- shared fetch cache ---------- */
+async function cached(key,ttl,fn){const c=store.get(key);if(c&&Date.now()-c.at<ttl)return c.v;try{const v=await fn();store.set(key,{at:Date.now(),v});return v}catch(e){if(c)return c.v;throw e}}
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const svgEl=(w,h,inner,label)=>`<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">${inner}</svg>`;
+
+/* ---------- WATER ---------- */
+const TW='https://api-v3.thaiwater.net/api/v1/thaiwater30/public/waterlevel_graph?station_type=tele_waterlevel';
+async function twGraph(id,s,e){const j=await J(await fetch(`${TW}&station_id=${id}&start_date=${s}&end_date=${e}`));return j.data}
+async function loadWater(){
+ return cached('akard.water',30*60e3,async()=>{
+  const now=new Date(),y=now.getFullYear(),today=ymd(now),wk=ymd(new Date(now-7*864e5));
+  const [c13,c13old,pk]=await Promise.all([twGraph(2744,`${y}-09-01`,today),twGraph(2744,`${y-4}-09-01`,`${y-4}-12-31`).catch(()=>null),twGraph(26,wk,today)]);
+  const hourly=g=>g.graph_data.filter(p=>p.discharge!=null).map(p=>[p.datetime,+p.discharge]);
+  // daily max of discharge to keep it light
+  const daily=a=>{const m={};a.forEach(([t,v])=>{const d=t.slice(5,10);m[d]=Math.max(m[d]??0,v)});return Object.entries(m)};
+  const pkv=[];let prev=null;pk.graph_data.forEach(p=>{if(p.value==null)return;const v=+p.value;if(v<-1||v>6)return;if(prev!=null&&Math.abs(v-prev)>0.8)return;prev=v;pkv.push([p.datetime,v])});
+  return{q:daily(hourly(c13)),qLast:hourly(c13).slice(-25),qOld:c13old?daily(hourly(c13old)):[],oldYear:y-4+543,pk:pkv.filter((_,k)=>k%3===0||k===pkv.length-1),pkBank:pk.min_bank,year:y}
+ });
+}
+function renderWaterView(){
+ const B=$('wBody');
+ loadWater().then(w=>{
+  const last=w.qLast.at(-1),prev=w.qLast[0];if(!last){B.innerHTML='<div class="card">ยังไม่มีข้อมูลการระบายน้ำล่าสุด</div>';return}
+  const q=last[1],dq=q-(prev?prev[1]:q);
+  const lv=q>=3000?3:q>=2500?2:q>=1500?1:0;
+  const L=[['ปกติ','<1,500',C.G,CF.G],['เฝ้าระวัง','1,500–2,500',C.Y,CF.Y],['ใกล้วิกฤต','2,500–3,000',C.O,CF.O],['วิกฤต','>3,000',C.R,CF.R]];
+  $('wChip').textContent=L[lv][0];$('wChip').style.cssText=`padding:6px 14px;font-weight:600;display:inline-block;margin-top:8px;background:${L[lv][3]};color:#10234F;text-shadow:none`;
+  const meter=L.map(([n,r,c,f],k)=>`<div><b style="background:${f};opacity:${k===lv?1:.35}"></b><span style="color:${k===lv?c:'var(--mute)'};font-weight:${k===lv?600:400}">${n}</span><small>${r}</small></div>`).join('');
+  const pkNow=w.pk.at(-1),pkMax=w.pk.reduce((m,p)=>p[1]>m[1]?p:m,w.pk[0]||['',0]);
+  const say=lv>=2?'น้ำเยอะมาก เตรียมของขึ้นที่สูง\nติดตามประกาศใกล้ชิดนะเมี้ยว':lv===1?'น้ำเริ่มมากแล้ว\nตามดูทุกวันนะเมี้ยว':pkNow&&pkNow[1]>=w.pkBank-0.3?'น้ำขึ้นสูงใกล้ตลิ่งช่วงนี้\nระวังน้ำทะเลหนุนนะเมี้ยว':'น้ำน้อย ไม่ต้องห่วงเรื่องท่วมเมี้ยว';
+
+  // chart
+  const W=360,H=210,Lp=40,T=14,PW=W-Lp-8,PH=H-T-26,yr=w.year;
+  const d0=Date.UTC(yr,8,1),dx=s=>{const[m,d]=s.split('-').map(Number);return(Date.UTC(yr,m-1,d)-d0)/864e5};
+  const X=d=>Lp+d*PW/121,Y=v=>T+PH-Math.min(v,4200)*PH/4200;
+  const line=a=>a.filter(([d])=>dx(d)>=0&&dx(d)<=121).map(([d,v])=>`${X(dx(d)).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  let g='';[0,1000,2000,3000,4000].forEach(v=>g+=`<line x1="${Lp}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${Lp-5}" y="${Y(v)+4}" fill="var(--mute)" font-size="10" text-anchor="end">${v.toLocaleString()}</text>`);
+  [['ก.ย.',0],['ต.ค.',30],['พ.ย.',61],['ธ.ค.',91]].forEach(([n,d])=>g+=`<text x="${X(d)+16}" y="${H-6}" fill="var(--mute)" font-size="10" text-anchor="middle">${n}</text>`);
+  g+=`<rect x="${Lp}" y="${T}" width="${PW}" height="${Y(3000)-T}" fill="rgba(255,138,154,.1)"/><line x1="${Lp}" x2="${W-8}" y1="${Y(3000)}" y2="${Y(3000)}" stroke="var(--R)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${Lp+4}" y="${Y(3000)+13}" fill="var(--R)" font-size="10">จุดวิกฤต 3,000</text>`;
+  g+=`<line x1="${Lp}" x2="${W-8}" y1="${Y(3721)}" y2="${Y(3721)}" stroke="var(--O)" stroke-width="1.5" stroke-dasharray="2 4"/><text x="${W-10}" y="${Y(3721)-4}" fill="var(--O)" font-size="10" text-anchor="end">ปี 54 สูงสุด 3,721</text>`;
+  if(w.qOld.length)g+=`<polyline points="${line(w.qOld)}" fill="none" stroke="var(--P)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  g+=`<polyline points="${line(w.q)}" fill="none" stroke="var(--B)" stroke-width="3" stroke-linejoin="round"/>`;
+  const td=dx(ymd(new Date()).slice(5));if(td>=0&&td<=121)g+=`<line x1="${X(td)}" x2="${X(td)}" y1="${T}" y2="${T+PH}" stroke="var(--gold)"/><circle cx="${X(td)}" cy="${Y(q)}" r="5" fill="var(--gold)" stroke="var(--sheet)" stroke-width="2"><animate attributeName="r" values="4;7;4" dur="1.6s" repeatCount="indefinite"/></circle>`;
+  const peak=w.q.reduce((m,p)=>p[1]>m[1]?p:m,['',0]),oldPeak=w.qOld.reduce((m,p)=>p[1]>m[1]?p:m,['',0]);
+  // gauge
+  const GH=230,gy=m=>8+GH-(Math.max(0,m)/4)*GH,lvl=pkNow?pkNow[1]:0;
+  let gs='<rect x="52" y="8" width="26" height="'+GH+'" rx="4" fill="#F6DD6A"/>';
+  for(let i=0;i<=8;i++)gs+=`<line x1="52" x2="${i%2?66:72}" y1="${gy(i/2)}" y2="${gy(i/2)}" stroke="#10234F" stroke-width="2"/><text x="84" y="${gy(i/2)+4}" fill="var(--ink)" font-size="10">${(i/2).toFixed(1)}</text>`;
+  gs+=`<rect x="0" y="${gy(lvl)}" width="150" height="${8+GH-gy(lvl)}" fill="rgba(110,160,210,.55)"/><line x1="0" x2="150" y1="${gy(3.38)}" y2="${gy(3.38)}" stroke="var(--R)" stroke-width="2.5"/><line x1="0" x2="150" y1="${gy(2.84)}" y2="${gy(2.84)}" stroke="var(--O)" stroke-width="2.5"/><line x1="0" x2="150" y1="${gy(w.pkBank)}" y2="${gy(w.pkBank)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  // 7-day tide sparkline
+  const sp=w.pk,sx=k=>k*(340/Math.max(1,sp.length-1)),sy=v=>70-Math.max(0,v)/3*64;
+  const spark=sp.length?`<polyline points="${sp.map((p,k)=>`${sx(k).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--B)" stroke-width="2"/><line x1="0" x2="340" y1="${sy(w.pkBank)}" y2="${sy(w.pkBank)}" stroke="var(--ink)" stroke-dasharray="4 3"/><text x="338" y="${sy(w.pkBank)-4}" fill="var(--ink)" font-size="10" text-anchor="end">ตลิ่ง ${w.pkBank} ม.</text>`:'';
+  B.innerHTML=`
+<div class="card"><div class="lab" style="margin-bottom:10px">ระดับความกังวล (น้ำไหลผ่านท้ายเขื่อนเจ้าพระยา ลบ.ม./วินาที)</div><div class="meter">${meter}</div></div>
+<div class="wtitan"><div class="wball">${face(costume(),'น้อง Titan')}</div><div class="bub">${esc(say)}</div></div>
+<div class="card"><div class="row lab"><span>เขื่อนเจ้าพระยา (C.13) ระบายตอนนี้</span><span>${esc(last[0].slice(11,16))} น.</span></div>
+<div style="display:flex;align-items:baseline;gap:8px"><span class="h" style="font-size:40px;color:var(--B)">${q.toLocaleString()}</span><span class="sm" style="color:var(--soft)">ลบ.ม./วินาที · ${Math.abs(dq)<20?'ทรงตัว':dq>0?'เพิ่มขึ้น '+r0(dq)+' จาก 24 ชม.ก่อน':'ลดลง '+r0(-dq)+' จาก 24 ชม.ก่อน'}</span></div>
+<div class="sm" style="color:var(--gold)">= ${r0(q/3721*100)}% ของปี 54 · ห่างจุดวิกฤตอีก ${Math.max(0,3000-q).toLocaleString()}</div></div>
+<div class="card"><div class="row" style="align-items:baseline"><span class="h" style="font-size:17px">ปีนี้ เทียบปีน้ำมาก</span><span class="sm" style="color:var(--G)">● อัปเดตสด</span></div>
+<div class="legend" style="margin:6px 0"><span><i style="width:16px;height:3px;background:var(--B)"></i>ปี ${yr+543}</span>${w.qOld.length?`<span><i style="width:16px;border-top:3px dashed var(--P)"></i>ปี ${w.oldYear}</span>`:''}<span><i style="width:16px;border-top:3px dotted var(--O)"></i>ปี 54 (สูงสุด)</span></div>
+${svgEl(W,H,g,'กราฟปริมาณน้ำไหลผ่านท้ายเขื่อนเจ้าพระยา')}
+<div class="sm" style="color:var(--soft)">ปีนี้สูงสุด ${peak[1].toLocaleString()} (${esc(peak[0])})${oldPeak[1]?` · ปี ${w.oldYear} สูงสุด ${oldPeak[1].toLocaleString()}`:''} · ปี 54 สูงสุด 3,721</div></div>
+<div class="card" style="display:flex;gap:12px;align-items:center"><svg viewBox="0 0 150 250" width="130" height="217" role="img" aria-label="มาตรวัดระดับน้ำปากเกร็ด">${gs}</svg>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px"><div class="h" style="font-size:17px">ระดับน้ำปากเกร็ด</div>
+<div><div class="h" style="font-size:28px;color:var(--B)">${pkNow?pkNow[1].toFixed(2):'-'} ม.</div><div class="note" style="color:var(--mute)">สะพานนวลฉวี · ${pkNow?esc(pkNow[0].slice(11,16))+' น.':''} · สูงสุด 7 วัน ${pkMax?pkMax[1].toFixed(2):'-'} ม.</div></div>
+<div class="sm" style="color:var(--R)">━ ปี 54 · 3.38 ม.<br><span style="color:var(--mute)">ต่ำกว่าอีก ${(3.38-lvl).toFixed(2)} ม.</span></div>
+<div class="sm" style="color:var(--O)">━ ปี 65 · 2.84 ม.<br><span style="color:var(--mute)">ต่ำกว่าอีก ${(2.84-lvl).toFixed(2)} ม.</span></div></div></div>
+<div class="card"><div class="lab">ระดับน้ำปากเกร็ด 7 วัน (น้ำขึ้นน้ำลง)</div>${svgEl(340,76,spark,'กราฟระดับน้ำปากเกร็ด 7 วัน')}</div>
+<div class="note">ข้อมูลสด: สถาบันสารสนเทศทรัพยากรน้ำ (thaiwater) สถานี C.13 ท้ายเขื่อนเจ้าพระยา และสถานีสะพานนวลฉวี ปากเกร็ด · เส้นปี 54/65 จากมาตรวัดของเทศบาลนครปากเกร็ด ซึ่งเป็นคนละจุดกับสถานีวัด จึงใช้เทียบคร่าวๆ · ระดับความกังวลเป็นเกณฑ์ของแอป ไม่ใช่ประกาศทางการ ให้ติดตามประกาศกรมชลประทานและเทศบาลด้วย</div>`;
+ }).catch(()=>{B.innerHTML='<div class="card">ดึงข้อมูลระดับน้ำไม่ได้ตอนนี้ ลองใหม่อีกครั้งนะเมี้ยว</div>'});
+}
+
+/* ---------- DUST ---------- */
+const SPOTS=[...(CFG?CFG.places.map(p=>[p.name,p.lat,p.lon,p.id,-1]):[]),['บางบัวทอง',13.910,100.425,0,1],['ปทุมธานี',14.020,100.525,0,1],['ดอนเมือง',13.913,100.607,0,1],['บางซื่อ',13.809,100.537,0,1],['สีลม',13.728,100.534,0,-1]].filter(s=>s[1]>13.70&&s[1]<14.05&&s[2]>100.40&&s[2]<100.63);
+async function loadDust(){return cached('akard.dust3',20*60e3,async()=>{const u=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${SPOTS.map(s=>s[1]).join(',')}&longitude=${SPOTS.map(s=>s[2]).join(',')}&current=pm2_5&timezone=Asia%2FBangkok`;const j=await J(await fetch(u));return(Array.isArray(j)?j:[j]).map(x=>x.current?.pm2_5??null)})}
+function renderDustView(){
+ const B=$('dBody');const d=data[place];
+ loadDust().then(v=>{
+  const W=340,H=400,lat0=13.70,lat1=14.05,lo0=100.40,lo1=100.63,px=lo=>20+(lo-lo0)/(lo1-lo0)*(W-40),py=la=>20+(lat1-la)/(lat1-lat0)*(H-40);
+  let g='<rect width="340" height="400" rx="18" fill="var(--chip)"/>';
+  g+=`<path d="M${px(100.50)} 0 C ${px(100.48)} 80, ${px(100.53)} 120, ${px(100.50)} ${py(13.86)} S ${px(100.51)} 340, ${px(100.50)} 400" stroke="#6FA6E8" stroke-width="12" fill="none" opacity=".7"/><text x="${px(100.505)+8}" y="392" fill="var(--soft)" font-size="10">เจ้าพระยา (โดยประมาณ)</text>`;
+  SPOTS.forEach((s,k)=>{const val=v[k],[,,c]=pmBand(val),x=px(s[2]),y=py(s[1]),me=s[3]===place;g+=`<circle cx="${x}" cy="${y}" r="22" fill="${c}" opacity=".18"/><circle cx="${x}" cy="${y}" r="${me?16:13}" fill="${c}" ${me?'stroke="var(--ink)" stroke-width="3"':''}/><text x="${x}" y="${y+4}" fill="#10234F" font-size="11" font-weight="700" text-anchor="middle">${val==null?'-':r0(val)}</text><text x="${x}" y="${s[4]<0?y-22:y+29}" fill="var(--ink)" font-size="11" font-weight="600" text-anchor="middle" paint-order="stroke" stroke="var(--chip)" stroke-width="3">${esc(s[0])}</text>`});
+  // best window for the shown place
+  let best='',strip='';
+  if(d&&d.A){const A=d.A.hourly,nowKey=d.W.current.time.slice(0,13)+':00';let i=A.time.indexOf(nowKey);if(i<0)i=0;const nx=A.pm2_5.slice(i,i+24),tm=A.time.slice(i,i+24);
+   strip=nx.map((p,k)=>{const[,,c]=pmBand(p);return`<i title="${hhmm(tm[k])} ${r0(p)}" style="flex:1;height:${Math.max(6,Math.min(60,r0(p)))}px;background:${c};border-radius:4px 4px 2px 2px"></i>`}).join('');
+   let bi=0,bv=1e9;for(let k=0;k+3<=nx.length;k++){const s=nx[k]+nx[k+1]+nx[k+2];if(s<bv){bv=s;bi=k}}let wi=0,wv=-1;nx.forEach((p,k)=>{if(p>wv){wv=p;wi=k}});
+   best=`<div class="card"><div class="lab">ฝุ่น 24 ชม. ข้างหน้า · ${esc(PLACES[place].name)}</div><div style="display:flex;align-items:flex-end;gap:3px;height:64px;margin-top:10px">${strip}</div><div class="ticks"><span>${hhmm(tm[0])}</span><span>${hhmm(tm[12]||tm[0])}</span><span>${hhmm(tm[23]||tm[0])}</span></div>
+<div class="sm" style="margin-top:8px"><span style="color:var(--G)">ช่วงฝุ่นน้อยสุด ${hhmm(tm[bi])}–${hhmm(tm[Math.min(bi+3,tm.length-1)])}</span> · <span style="color:var(--O)">หนักสุดราว ${hhmm(tm[wi])} (${r0(wv)})</span></div>
+<div class="sm" style="color:var(--gold)">Titan: ${wv>37.5?'ออกไปทำธุระช่วงฝุ่นน้อยสุดจะดีกว่านะเมี้ยว':'ทั้งวันฝุ่นไม่เกินเกณฑ์ ออกไปได้สบายๆ'}</div></div>`}
+  const legend=[['ดี ≤25',CF.G],['ปานกลาง',CF.Y],['เริ่มมีผล >37.5',CF.O],['มีผล >75',CF.R]].map(([t,c])=>`<span><i style="width:10px;height:10px;border-radius:3px;background:${c}"></i>${t}</span>`).join('');
+  B.innerHTML=`<div class="card" style="padding:8px">${svgEl(W,H,g,'แผนที่ค่าฝุ่นรอบปากเกร็ด')}</div><div class="legend">${legend}</div>${best}<div class="note">ค่าจากแบบจำลอง CAMS ผ่าน Open-Meteo ซึ่งเป็นตารางกริดค่อนข้างหยาบ จุดที่อยู่ใกล้กันอาจได้ค่าเท่ากัน ใช้ดูแนวโน้มของทั้งย่าน ไม่ใช่ค่าจากเครื่องวัดหน้าบ้าน · ตำแหน่งบนแผนที่เป็นแบบคร่าวๆ</div>`;
+ }).catch(()=>{B.innerHTML='<div class="card">ดึงค่าฝุ่นรอบๆ ไม่ได้ตอนนี้ ลองใหม่อีกครั้งนะเมี้ยว</div>'});
+}
+
+/* ---------- MONTH + STICKERS + WARDROBE ---------- */
+async function loadMonth(p){const now=new Date(),start=ymd(new Date(now.getFullYear(),now.getMonth(),1)),end=ymd(now),{lat,lon}=PLACES[p];
+ return cached(`akard.month.${p}.${start}`,60*60e3,async()=>{const j=await J(await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=pm2_5&timezone=Asia%2FBangkok&start_date=${start}&end_date=${end}`));const m={};j.hourly.time.forEach((t,k)=>{const v=j.hourly.pm2_5[k];if(v!=null)(m[t.slice(0,10)]=m[t.slice(0,10)]||[]).push(v)});return Object.fromEntries(Object.entries(m).map(([d,a])=>[d,r0(a.reduce((x,y)=>x+y,0)/a.length)]))})}
+function renderMonthView(){
+ const B=$('mBody'),now=new Date(),Y=now.getFullYear(),M=now.getMonth(),todayD=now.getDate();
+ $('mTitle').textContent=`สรุปฝุ่นเดือน${TH_MON[M]} ${Y+543}`;$('mSub').textContent=`${PLACES[place].name} · ค่าเฉลี่ยรายวัน (µg/m³)`;
+ loadMonth(place).then(dm=>{
+  const days=Object.keys(dm).filter(d=>+d.slice(8,10)<todayD||d===ymd(now)).sort(),vals=days.map(d=>dm[d]);
+  const done=days.filter(d=>d!==ymd(now));const over=done.filter(d=>dm[d]>37.5).length,good=done.filter(d=>dm[d]<=37.5);
+  const avg=vals.length?r0(vals.reduce((a,b)=>a+b,0)/vals.length):'-';
+  let run=0,bestRun=0,bs='',cs='';done.forEach(d=>{if(dm[d]<=37.5){if(!run)cs=d;run++;if(run>bestRun){bestRun=run;bs=cs}}else run=0});
+  const stars=good.length,goal=15,unlocked=stars>=goal||store.get('akard.astro')===true;if(stars>=goal)store.set('akard.astro',true);
+  const first=new Date(Y,M,1).getDay(),nd=new Date(Y,M+1,0).getDate();
+  let cal=['อา','จ','อ','พ','พฤ','ศ','ส'].map(x=>`<div style="font-size:12px;color:var(--mute);text-align:center">${x}</div>`).join('')+'<div></div>'.repeat(first);
+  for(let d=1;d<=nd;d++){const k=`${Y}-${String(M+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,v=dm[k];
+   if(v!=null&&d<=todayD){const[,,c]=pmBand(v);const star=d<todayD&&v<=37.5;cal+=`<div title="${v}" style="height:46px;border-radius:12px;background:${c};color:#10234F;display:flex;flex-direction:column;align-items:center;justify-content:center;${d===todayD?'outline:2px solid var(--ink);':''}"><span style="font-size:12px;font-weight:600">${d}${star?' ★':''}</span><span style="font-size:11px">${v}</span></div>`}
+   else cal+=`<div style="height:46px;border-radius:12px;background:var(--chip);color:var(--soft);display:flex;align-items:center;justify-content:center;font-size:12px">${d}</div>`}
+  const legend=[['ดี ≤25',CF.G],['ปานกลาง',CF.Y],['เริ่มมีผล',CF.O],['มีผล >75',CF.R]].map(([t,c])=>`<span><i style="width:10px;height:10px;border-radius:3px;background:${c}"></i>${t}</span>`).join('');
+  const cur=store.get('akard.costume')||'auto',fest=festival();
+  const opts=[['auto','อัตโนมัติ'+(fest?' ('+COSTUMES[fest]+')':'')],...Object.entries(COSTUMES)];
+  const wardrobe=opts.map(([k,n])=>{const lock=k==='astro'&&!unlocked;return`<button data-cos="${k}" aria-pressed="${cur===k}" ${lock?'disabled':''} style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:14px;border:1px solid ${cur===k?'var(--on)':'var(--line)'};background:${cur===k?'var(--chip)':'var(--sheet)'};color:var(--ink);min-height:44px;${lock?'opacity:.45;':''}">${k==='auto'?`<span style="height:72px;display:flex;align-items:center;font-size:26px" aria-hidden="true">✦</span>`:face(k,COSTUMES[k],'width:72px;height:72px;display:block')}<span style="font-size:12px">${lock?'(ล็อก) ':''}${esc(n)}</span></button>`}).join('');
+  const sayM=over>done.length/2?'เดือนนี้ฝุ่นหนักเกินครึ่งเดือนเลย ดูแลจมูกด้วยนะเมี้ยว':over?`มีวันฝุ่นเกินเกณฑ์ ${over} วัน วันที่อากาศดีมักตามหลังฝนหรือลมแรง`:'เดือนนี้อากาศดีมาก Titan ได้ดาวทุกวันเลย!';
+  B.innerHTML=`
+<div class="g2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="card" style="padding:12px"><div class="lab">เกินเกณฑ์</div><div class="h" style="font-size:22px;color:var(--O)">${over} วัน</div><div class="note">จาก ${done.length} วัน</div></div>
+<div class="card" style="padding:12px"><div class="lab">ค่าเฉลี่ย</div><div class="h" style="font-size:22px;color:${pmBand(avg)[1]}">${avg}</div><div class="note">µg/m³</div></div>
+<div class="card" style="padding:12px"><div class="lab">ดีติดกันนานสุด</div><div class="h" style="font-size:22px;color:var(--B)">${bestRun} วัน</div><div class="note">${bs?esc(+bs.slice(8)+' '+TH_MON[M]):'-'}</div></div></div>
+<div class="card"><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${cal}</div><div class="legend" style="margin-top:10px">${legend}<span>★ = ได้ดาว</span></div></div>
+<div class="card"><div class="row"><span class="h" style="font-size:17px">สมุดสติกเกอร์</span><span style="color:var(--gold);font-weight:600">${stars} / ${goal} ดาว</span></div>
+<div style="height:10px;border-radius:999px;background:var(--chip);margin-top:8px;overflow:hidden"><div style="width:${Math.min(100,stars/goal*100)}%;height:100%;background:#F6C760"></div></div>
+<div class="sm" style="color:var(--soft);margin-top:6px">ได้ดาวทุกวันที่ฝุ่นเฉลี่ยไม่เกิน 37.5 · ${unlocked?'ปลดล็อกชุดนักบินอวกาศแล้ว!':`อีก ${goal-stars} ดวง ปลดล็อกชุดนักบินอวกาศ`}</div></div>
+<div class="card"><div class="h" style="font-size:17px;margin-bottom:10px">ตู้เสื้อผ้า Titan</div><div id="wardrobe" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${wardrobe}</div><div class="note" style="margin-top:8px">อัตโนมัติ = เปลี่ยนชุดเองช่วงคริสต์มาส ปีใหม่ และสงกรานต์</div></div>
+<div class="card" style="display:flex;gap:10px;align-items:flex-start"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" style="flex:none"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z" fill="var(--gold)"/></svg><div class="sm" style="color:var(--soft)">${esc(sayM)}</div></div>
+<div class="note">คำนวณจากค่าแบบจำลองรายชั่วโมงของ Open-Meteo เฉลี่ยรายวัน · ดาวนับเฉพาะวันที่ผ่านไปแล้ว</div>`;
+  document.querySelectorAll('#wardrobe button').forEach(b=>b.onclick=()=>{store.set('akard.costume',b.dataset.cos);meow();renderMonthView();render()});
+ }).catch(()=>{B.innerHTML='<div class="card">ดึงข้อมูลทั้งเดือนไม่ได้ตอนนี้ ลองใหม่อีกครั้งนะเมี้ยว</div>'});
+}
+
+/* ---------- SHARE CARD ---------- */
+const loadImg=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
+async function makeShare(){
+ const x=window._x;if(!x)return;
+ const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const c=cv.getContext('2d');
+ const T=SC?.sim?.T??1,p=THEME[T],n=T===3,wet=SC?.sim?.wet,hat=SC?.hat,g=c.createLinearGradient(0,0,0,1000);p.g.forEach((k,i)=>g.addColorStop([0,.5,1][i],k));c.fillStyle=g;c.fillRect(0,0,1080,1350);
+ if(wet){c.fillStyle=n?'rgba(14,23,48,.6)':'rgba(111,136,166,.6)';c.fillRect(0,0,1080,1350)}
+ const [pl,cat,ov,mk]=await Promise.all([loadImg(`plate-${TNAME[T]}.webp`),loadImg('titan-still.webp?v=2'),hat?loadImg('hat-'+hat+'.webp'):null,SC?.mask?loadImg('hat-mask.webp'):null,document.fonts.ready]);
+ if(pl)c.drawImage(pl,-20,-330,1120,1120*pl.naturalHeight/pl.naturalWidth);
+ const z=1.42,cx=430,cy=250;if(cat)c.drawImage(cat,cx,cy,480*z,580*z);
+ for(const [o,k] of [[mk,'mask'],[ov,hat]])if(o){const b=RIG.hat[k];c.drawImage(o,cx+b[0]*z,cy+b[1]*z,b[2]*z,b[3]*z)}
+ const F=(w,s)=>`${w} ${s}px Mali, 'IBM Plex Sans Thai', sans-serif`,now=new Date();
+ c.fillStyle=n||SC?.sim?.X===3?'#F3F7FF':p.sky;c.textAlign='left';c.font=F(700,190);c.fillText(r0(x.cur.temperature_2m)+'°',60,250);c.font=F(600,44);c.fillText(PLACES[place].name,66,86);c.font=F(600,40);c.fillText(condOf(x.cur.weather_code,!!x.cur.is_day),68,318);
+ c.font=F(500,30);c.fillText(`${['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][now.getDay()]} ${now.getDate()} ${TH_MON[now.getMonth()]} ${now.getFullYear()+543}`,68,366);
+ c.fillStyle=p.sheet;c.beginPath();c.roundRect(0,1000,1080,420,70);c.fill();
+ const a=aqOf(place)?.aqi,boxes=[['ฝนวันนี้',x.rainToday+'%',C.B],...(a!=null?[['ฝุ่น (AQI)',a,aqBand(a)[1]]]:[]),['PM2.5',pmNow(x).v??'-',pmShort(pmNow(x).v)[1]],['รู้สึกเหมือน',r0(x.cur.apparent_temperature)+'°',C.O]];
+ c.textAlign='center';boxes.forEach(([l,v,col],k)=>{const w=1000/boxes.length,bx=40+w*(k+.5);c.fillStyle=n?'#A9BCE6':'#52617F';c.font=F(500,32);c.fillText(l,bx,1072);c.fillStyle=col;c.font=F(700,84);c.fillText(String(v),bx,1160)});
+ const line=$('speech').textContent.split('\n').join(' ');c.fillStyle=p.chip;c.beginPath();c.roundRect(70,1196,940,78,39);c.fill();c.fillStyle=n?'#F3F7FF':'#10234F';let fs=34;c.font=F(600,fs);while(c.measureText(line).width>890&&fs>22)c.font=F(600,--fs);c.fillText(line,540,1247);
+ c.fillStyle=n?'#A9BCE6':'#52617F';c.font=F(600,28);c.fillText('Akard อากาศ · by Titan',540,1318);
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const url=URL.createObjectURL(blob);
+ $('sgImg').src=url;$('sgSave').href=url;$('share').hidden=false;$('sgX').focus();
+ $('sgShare').onclick=async()=>{const f=new File([blob],'akard-today.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'อากาศวันนี้กับ Titan'});else $('sgSave').click()}catch(e){}};
+}
+
+/* ---------- WEEK in sheet ---------- */
+function weekSummary(x){const D=x.D;const rows=[];for(let k=x.di+1;k<=x.di+7&&k<D.time.length;k++){const dt=D.time[k],arr=x.pmH[dt];rows.push({dt,p:D.precipitation_probability_max[k],pm:arr?r0(arr.reduce((a,b)=>a+b,0)/arr.length):null})}
+ const rain=rows.filter(r=>r.p>=50).map(r=>TH_DAY[new Date(r.dt+'T12:00').getDay()]),dust=rows.filter(r=>r.pm!=null&&r.pm>37.5).map(r=>TH_DAY[new Date(r.dt+'T12:00').getDay()]);
+ const dry=rows.slice().sort((a,b)=>a.p-b.p)[0];
+ return `<div class="h" style="font-size:16px;color:var(--gold)">สรุปสัปดาห์หน้า</div><div class="sm" style="color:var(--soft);line-height:1.7">ฝนตก: ${rain.length?esc(rain.join(' · ')):'ไม่มีวันไหนน่าห่วง'}<br>ฝุ่นเกินเกณฑ์: ${dust.length?esc(dust.join(' · '))+' (ค่าพยากรณ์มีถึง 4 วันข้างหน้า)':'ไม่มีในช่วงที่พยากรณ์ได้'}<br>ตากผ้าดีสุด: ${dry?esc(dayName(dry.dt))+' (ฝน '+dry.p+'%)':'-'}</div>`}
+
+/* ---------- ROUTER ---------- */
+const VIEWS={home:null,water:renderWaterView,dust:renderDustView,month:renderMonthView};
+function route(){let v=(location.hash||'#home').slice(1);if(!(v in VIEWS))v='home';
+ Object.keys(VIEWS).forEach(k=>{$('v-'+k).hidden=k!==v});if(SC){SC.on=v==='home';SC.kick()};document.querySelectorAll('.tabbar a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(VIEWS[v])VIEWS[v]();window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+
+/* ---------- boot ---------- */
+document.querySelector('.tabs').innerHTML=Object.values(PLACES).map(p=>`<button role="tab" id="t-${p.id}" aria-selected="false"><b><svg width="10" height="12" viewBox="0 0 20 24" aria-label="คุณอยู่ที่นี่" role="img"><path d="M10 0A10 10 0 0 0 0 10C0 17 10 24 10 24S20 17 20 10A10 10 0 0 0 10 0ZM10 6A4 4 0 1 1 10 14 4 4 0 0 1 10 6Z" fill="currentColor" fill-rule="evenodd"/></svg>${esc(p.label)}</b><span>${esc(p.name)}</span></button>`).join('');
+$('noCfg').hidden=!!CFG;$('loc').hidden=!CFG;$('pMore').hidden=!CFG;$('loc').style.display=CFG?'':'none';
+{const msg=t=>{$('pMsg').textContent=t},show=c=>{$('pNow').innerHTML=c?c.places.map(p=>`<div><b>${esc(p.label)}</b> · ${esc(p.name)}</div>`).join(''):'ยังไม่ได้ตั้งค่า'};
+document.querySelectorAll('[data-setup]').forEach(b=>b.onclick=()=>{$('pCode').value='';msg('');show(CFG);$('psheet').hidden=false;$('pX').focus()});
+$('pX').onclick=()=>{$('psheet').hidden=true};$('psheet').addEventListener('click',e=>{if(e.target.id==='psheet')$('psheet').hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape')$('psheet').hidden=true});
+$('pCode').oninput=()=>{const c=cfgRead($('pCode').value.replace(/\s+/g,''));msg($('pCode').value.trim()&&!c?'รหัสไม่ครบหรือไม่ถูกต้อง':'');if(c)show(c)};
+$('pPaste').onclick=async()=>{try{$('pCode').value=await navigator.clipboard.readText();$('pCode').oninput()}catch(e){msg('วางเองในช่องได้เลย (แตะค้าง แล้วเลือก Paste)');$('pCode').focus()}};
+$('pSave').onclick=()=>{const t=$('pCode').value.replace(/\s+/g,''),c=cfgRead(t);if(!c)return msg('รหัสไม่ครบหรือไม่ถูกต้อง');try{Object.keys(localStorage).filter(k=>/^akard\.(data|month|dust|place)/.test(k)).forEach(k=>localStorage.removeItem(k));localStorage.setItem('akard.cfg',/AK1\.[\w-]+/.exec(t)[0]);location.reload()}catch(e){msg('เครื่องนี้บันทึกไม่ได้')}};
+$('pCopy').onclick=async()=>{try{await navigator.clipboard.writeText(CFGCODE);msg('คัดลอกแล้ว')}catch(e){$('pCode').value=CFGCODE;$('pCode').select()}};
+$('pClear').onclick=()=>{Object.keys(localStorage).filter(k=>/^akard\.(cfg|data|month|dust|place)/.test(k)).forEach(k=>localStorage.removeItem(k));location.reload()};}
+async function refresh(force){
+ loadAQ();
+ $('upd').classList.add('busy');
+ const ps=Object.keys(PLACES);
+ const res=await Promise.allSettled(ps.map(p=>load(p,force)));
+ res.forEach((r,k)=>{if(r.status==='fulfilled')data[ps[k]]=r.value;else if(!data[ps[k]]){const c=store.get('akard.data.'+ps[k]);if(c)data[ps[k]]=c}});
+ $('upd').classList.remove('busy');
+ if(data[place])render();
+ if(res.some(r=>r.status==='rejected')){$('updT').textContent=data[place]?'ออฟไลน์ · ใช้ข้อมูลล่าสุด':'โหลดไม่สำเร็จ · แตะเพื่อลองใหม่';if(!data[place])$('speech').textContent='Titan ติดต่อฟ้าไม่ได้\nเช็กอินเทอร์เน็ตแล้วแตะอัปเดตนะเมี้ยว'}
+}
+function pick(p){place=p;store.set('akard.place',p);tip=0;if(!$('v-month').hidden)renderMonthView();if(!$('v-dust').hidden)renderDustView();Object.keys(PLACES).forEach(k=>$('t-'+k).setAttribute('aria-selected',p===k));render()}
+/* ---------- where am I ----------
+   The phone's position stays on the phone: it only picks the nearest of the saved places. */
+let here=null,auto=true,watch=null,asked=false,hidAt=0;
+const PN=Object.fromEntries(Object.values(PLACES).map(p=>[p.id,p.name]));
+const km=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return 6371*Math.hypot(x,y)};
+function follow(on){auto=on;$('loc').setAttribute('aria-pressed',String(on&&!!here))}
+function markHere(txt){Object.keys(PLACES).forEach(k=>$('t-'+k).classList.toggle('here',k===here));$('locT').textContent=txt;follow(auto)}
+function onPos(p){
+ const {latitude:a,longitude:b,accuracy:m}=p.coords,L=Object.keys(PLACES).map(k=>[k,km(a,b,PLACES[k].lat,PLACES[k].lon)]).sort((x,y)=>x[1]-y[1]);
+ let [k,d]=L[0];
+ // a rough fix that could mean either of two places is no answer
+ if(m>1500&&L[1][1]-d<m/1000){if(!here)$('locT').textContent='ตำแหน่งยังไม่แม่นพอ';return}
+ // half way between two places: stay with the one already shown
+ if(here&&here!==k){const o=L.find(x=>x[0]===here)[1];if(o-d<.5){k=here;d=o}}
+ here=k;markHere(d<3?`อยู่แถว${PN[k]}`:`ใกล้${PN[k]}สุด · ${d<10?d.toFixed(1):r0(d)} กม.`);asked=false;
+ if(auto&&place!==k)pick(k);
+}
+function onPosErr(e){if(e.code===1){here=null;markHere('');stopLoc();if(asked)$('speech').textContent='เปิดสิทธิ์ตำแหน่ง\nให้ Titan ก่อนนะเมี้ยว'}else if(asked)$('speech').textContent='หาตำแหน่งไม่เจอ\nลองใหม่อีกทีนะ';asked=false}
+function stopLoc(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null}
+function startLoc(){if(!CFG||!navigator.geolocation||document.hidden)return;stopLoc();watch=navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:false,maximumAge:6e4,timeout:2e4})}
+Object.keys(PLACES).forEach(k=>$('t-'+k).onclick=()=>{follow(k===here);pick(k)});
+document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const ks=Object.keys(PLACES),i=ks.indexOf(place),n=ks[(i+(e.key==='ArrowRight'?1:ks.length-1))%ks.length];follow(n===here);pick(n);$('t-'+n).focus()}});
+$('upd').onclick=()=>refresh(true);
+$('wk').onclick=openSheet;$('cast').onclick=()=>{SC.fire();meow();const L=['ฟิ้ววว\nฝุ่นจงหายไป!','เมี้ยวมนตร์!\nขอให้โชคดี','ร่ายดาวให้\nหนึ่งกำมือ'];$('speech').textContent=L[spell++%3];clearTimeout(spT);spT=setTimeout(()=>{if(window._x)$('speech').textContent=advice(window._x)},2600)};
+$('speech').onclick=()=>{tip++;meow();const ex=festival()?[FEST_LINE[festival()],...EXTRAS]:EXTRAS;$('speech').textContent=ex[(tip-1)%ex.length]};
+$('spk').onclick=speak;
+$('vOpen').onclick=()=>{vRender();$('vsheet').hidden=false;$('vX').focus()};$('vX').onclick=()=>{$('vsheet').hidden=true;speechSynthesis?.cancel?.();$('vOpen').focus()};$('vsheet').addEventListener('click',e=>{if(e.target.id==='vsheet')$('vsheet').hidden=true});
+$('vPre').onclick=e=>{const b=e.target.closest('button');if(!b)return;vSave({p:+b.dataset.p,r:+b.dataset.r});vTry()};
+$('vP').oninput=e=>vSave({p:+e.target.value});$('vR').oninput=e=>vSave({r:+e.target.value});$('vP').onchange=vTry;$('vR').onchange=vTry;$('vV').onchange=e=>{vSave({v:e.target.value});vTry()};$('vTry').onclick=vTry;
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{if(!$('vsheet').hidden)vRender()};
+$('shareBtn').onclick=()=>makeShare();$('sgX').onclick=()=>{$('share').hidden=true;$('shareBtn').focus()};$('share').addEventListener('click',e=>{if(e.target.id==='share')$('share').hidden=true});
+$('ball').onclick=openSheet;$('shX').onclick=closeSheet;
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('sheet').hidden)closeSheet();if(!$('share').hidden)$('share').hidden=true}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(false)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();stopLoc()}else{if(Date.now()-hidAt>12e4)follow(true);startLoc()}});$('loc').onclick=()=>{asked=true;follow(true);if(here)pick(here);startLoc()};
+setInterval(()=>{if(!document.hidden)refresh(true)},15*60e3);
+fit();addEventListener('resize',fit);paint(demo[0]!==''?+demo[0]:clockPhase(),0,false,false);SC=new Scene();window._sc=SC;paint(demo[0]!==''?+demo[0]:clockPhase(),0,false,false);
+pick(place);
+Object.keys(PLACES).forEach(p=>{const c=store.get('akard.data.'+p);if(c)data[p]=c});if(data[place])render();
+route();startLoc();
+refresh(false);
+if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{})}
+}
+</script>
+</body>
+</html>
