@@ -1,0 +1,34 @@
+name: Akard AirVisual
+
+on:
+  schedule:
+    - cron: "20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: airnow
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Read AirVisual
+        env:
+          IQAIR_KEY: ${{ secrets.IQAIR_KEY }}
+          AKARD_CFG: ${{ secrets.AKARD_CFG }}
+        run: OUT="$RUNNER_TEMP/air-now.json" node airnow-save.mjs
+      - name: Publish to data branch
+        run: |
+          git checkout --orphan data
+          git rm -rfq .
+          cp "$RUNNER_TEMP/air-now.json" air-now.json
+          git add air-now.json
+          git -c user.name=akard-bot -c user.email=akard-bot@users.noreply.github.com commit -qm "AirVisual now"
+          git push -fq origin data
