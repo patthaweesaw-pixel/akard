@@ -5,7 +5,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// resvg misplaces sara am after a tone mark: split it and put the ring first
+const esc = s => String(s).replace(/([\u0E48-\u0E4B]?)\u0E33/g, '\u0E4D$1\u0E32').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const data = f => { const p = join(HERE, f); return existsSync(p) ? `data:image/${f.endsWith('.jpg') ? 'jpeg' : 'png'};base64,${readFileSync(p).toString('base64')}` : null; };
 const img = (f, x, y, w, h) => { const d = data(f); return d ? `<image x="${x}" y="${y}" width="${w}" height="${h}" href="${d}"/>` : ''; };
 
@@ -31,7 +32,7 @@ const wide = s => [...s].filter(c => !/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(
 function wrap(s, max) { const out = ['']; for (const w of s.split(' ')) { const cur = out.at(-1), n = cur ? cur + ' ' + w : w; if (cur && wide(n) > max) out.push(w); else out[out.length - 1] = n; } if (out.length > 1 && wide(out.at(-1)) < 4) { const l = out.pop(); out[out.length - 1] += ' ' + l; } return out; }
 
 /*
- d = { mode, greeting, dateLabel, scene: 'clear'|'rain'|'dust', mask, hat, storm,
+ d = { mode, greeting, dateLabel, scene: 'clear'|'rain'|'dust', mask: 'n95'|'gas'|null, hat, storm,
        headline, sub, hi, lo, feels, place,
        air: { real, aqi, pm, time }, rain: { max, label, hours:[{h,p}] },
        slots: [{ label, time, code, t, p }], footer }
@@ -47,9 +48,9 @@ export function buildSVG(d) {
 </defs><rect width="1080" height="1080" fill="#FFFFFF"/>${img(bg, 0, 0, 1080, 620)}`;
   if (d.scene === 'rain') { let r = 7; const n = () => ((r = (r * 9301 + 49297) % 233280) / 233280); for (let i = 0; i < 70; i++) { const x = n() * 1120, y = n() * 600, l = 22 + n() * 26; s += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l${(-l * .22).toFixed(1)} ${l.toFixed(1)}" stroke="#E6F2FF" stroke-opacity="${(.3 + n() * .4).toFixed(2)}" stroke-width="3" stroke-linecap="round"/>`; } }
   s += img('card-titan.png', cx, cy, 625, 750);
-  if (d.mask) s += img('card-mask.png', cx, cy, 625, 750);
+  if (d.mask) s += img(`card-${d.mask}.png`, cx, cy, 625, 750);
   if (d.hat) s += img(`card-${d.hat}.png`, cx, cy, 625, 750);
-  const wx = cx + 19, wy = cy + 203; // wand tip
+  const wx = cx + 48, wy = cy + 325; // wand tip
   s += `<circle cx="${wx}" cy="${wy}" r="70" fill="url(#glow)"/><path d="M${wx} ${wy - 46} L${wx + 7} ${wy - 7} L${wx + 46} ${wy} L${wx + 7} ${wy + 7} L${wx} ${wy + 46} L${wx - 7} ${wy + 7} L${wx - 46} ${wy} L${wx - 7} ${wy - 7}Z" fill="#FFFDF0"/>`;
   if (d.scene === 'rain') s += `<circle cx="806" cy="330" r="308" fill="url(#bub)"/>`;
   else s += `<path d="M470 470 C620 590 900 590 1080 470" fill="none" stroke="url(#rib)" stroke-opacity=".32" stroke-width="28"/><path d="M470 470 C620 590 900 590 1080 470" fill="none" stroke="url(#rib)" stroke-width="9"/>`;

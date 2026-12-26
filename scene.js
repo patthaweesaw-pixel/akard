@@ -1,10 +1,10 @@
 /* Akard 3D scene: castle, sky, magic and Titan. Drawn on canvas layers, paused when off screen. */
-const RIG={"piv":{"head":[240.0,159.94],"armL":[192.25,269.1],"armR":[287.77,269.35],"tail":[317.97,471.02],"scarf":[204.1,250.29],"body":[240.0,159.94],"tip":[42.2,130.22]},"art":{"body":[0,0,656,672,81.0,216.0],"scarf":[660,0,290,452,86.0,248.0],"armL":[954,0,284,420,36.0,124.0],"head":[0,676,474,408,110.0,29.0],"tail":[478,676,292,370,309.0,333.0],"tailU":[774,676,292,370,309.0,333.0],"armR":[1070,676,248,282,294.0,199.0],"lid0":[0,1088,244,118,170.0,112.0],"lid1":[248,1088,244,118,170.0,112.0],"lid2":[496,1088,244,118,170.0,112.0],"lid3":[744,1088,244,118,170.0,112.0]},"hat":{"santa":[192.0,15.0,124.0,91.0],"wizard":[187.0,5.0,116.0,99.0],"party":[224.0,2.0,44.0,87.0],"straw":[184.0,60.0,123.0,46.0],"astro":[137.0,33.0,214.0,222.0],"mask":[160.0,141.0,159.0,73.0]}};
+const RIG={"piv":{"head":[231.73,323.48],"armL":[180.31,380.56],"tail":[328.69,476.71],"tag":[231.68,350.15],"body":[240.0,520.78],"tip":[36.99,249.53]},"art":{"head":[0,0,678,636,59.0,40.0],"body":[682,0,586,532,94.0,282.0],"tail":[0,640,304,488,311.0,292.0],"armL":[308,640,354,420,29.0,242.0],"lid0":[666,640,366,164,136.0,179.0],"lid1":[1036,640,366,164,136.0,179.0],"lid2":[0,1132,366,164,136.0,179.0],"lid3":[370,1132,366,164,136.0,179.0],"tag":[740,1132,130,156,198.0,344.0]},"hat":{"santa":[156.0,21.0,208.0,148.0],"wizard":[155.0,23.0,181.0,133.0],"party":[208.0,16.0,77.0,125.0],"straw":[142.0,90.0,207.0,69.0],"astro":[53.0,40.0,384.0,325.0],"n95":[95.0,228.0,286.0,95.0],"gas":[97.0,176.0,284.0,154.0]}};
 class Scene {
   constructor() {
     const $ = i => document.getElementById(i); this.E = {}; ['l0','l1','l2','l3','far','back','cat','front'].forEach(k => { this.E[k] = $('s-' + k); }); this.E.scene = $('hero');
-    this.ov = {}; this.on = true; this.hat = null; this.mask = false;
-    const I = this.I = {}; const im = (k, src) => { const i = new Image(); i.decoding = 'async'; i.src = src; this.E[k] = i; }; im('iP', 'titan-still.webp?v=2'); im('iT', 'titan-hd.webp'); im('iL', 'lantern.webp'); im('iS', 'star.webp'); im('iB', 'books.webp'); im('iF', 'fish.webp');
+    this.ov = {}; this.on = true; this.hat = null; this.mask = null;
+    const I = this.I = {}; const im = (k, src) => { const i = new Image(); i.decoding = 'async'; i.src = src; this.E[k] = i; }; im('iP', 'titan-still.webp?v=4'); im('iT', 'titan-hd.webp?v=4'); im('iL', 'lantern.webp'); im('iS', 'star.webp'); im('iB', 'books.webp'); im('iF', 'fish.webp');
     this.blinkAt = 2.5; this.pw = 0; this.sp = []; this.rb = [[4.2, '#FF9E1F', .18], [2, '#FFC23D', .45], [.8, '#FFF6CF', .95]]; this.th = [[2.4, '#FFB52E', .4], [.9, '#FFF6CF', .9]]; this.mx = 0; this.my = 0; this.tx = 0; this.ty = 0;
     this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const rnd = (a, b) => a + Math.random() * (b - a);
@@ -32,7 +32,7 @@ class Scene {
     };
     requestAnimationFrame(loop);
   }
-  overlay(k) { if (!this.ov[k]) { const i = new Image(); i.src = 'hat-' + k + '.webp'; this.ov[k] = i; } return this.ov[k]; }
+  overlay(k) { if (!this.ov[k]) { const i = new Image(); i.src = 'hat-' + k + '.webp?v=4'; this.ov[k] = i; } return this.ov[k]; }
   fire() {
     this.pw = 1; this.ring = performance.now() / 1000;
     for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, b = Math.random() * 2 - 1, v = 60 + Math.random() * 150; this.sp.push({ x: 262, y: 400, z: 1, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, vz: b * .75, l: 1, k: .45 + Math.random() * .4, star: i % 3 === 0, h: i % 4, r: Math.random() * 6 }); }
@@ -42,20 +42,20 @@ class Scene {
   cat(t, still, S) {
     const E = this.E, cv = E.cat, dpr = Math.min(3, window.devicePixelRatio || 1), cw = Math.round((cv.clientWidth || 256) * this.k() * dpr), ch = Math.round(cw * 580 / 480);
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
-    const g = cv.getContext('2d'), K = cw / 480, sin = Math.sin, D = Math.PI / 180, a = still ? 0 : t * 1.5708, q = Math.min(1, this.pw), V = RIG.piv, foot = 545;
+    const g = cv.getContext('2d'), K = cw / 480, sin = Math.sin, D = Math.PI / 180, a = still ? 0 : t * 1.5708, q = Math.min(1, this.pw), V = RIG.piv, foot = 540;
     const b = still ? 0 : .007 * sin(2 * a), up = y => -b * (foot - y);
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, cw, ch); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     // pose: rotation in degrees around each joint
-    const pose = { tail: 4.5 * sin(2 * a + 1), scarf: 1.8 * sin(a) + 1.1 * sin(2.6 * a), armL: 8 * sin(2 * a) - 9 * q, armR: -7 * sin(2 * a + .9) + 8 * q, head: 3.2 * sin(a) - 3 * q };
+    const pose = { tail: 4.5 * sin(2 * a + 1), tag: 4 * sin(2 * a + .6) + 1.6 * sin(3.4 * a) + 9 * q * sin(9 * t), armL: 3.6 * sin(2 * a) - 7 * q, head: 2.6 * sin(a) - 2.5 * q };
     if (still) for (const n in pose) pose[n] = 0;
     const at = n => { const p = V[n]; let r = pose[n] * D, x = p[0], y = p[1] + up(p[1]); if (n === 'head' && !still) { x += 1.8 * sin(a + .8); y += .9 * sin(2 * a + .5); } return [Math.cos(r), sin(r), x, y, p]; };
     const joint = n => { const [c, s, x, y, p] = at(n); g.setTransform(K * c, K * s, -K * s, K * c, K * (x - c * p[0] + s * p[1]), K * (y - s * p[0] - c * p[1])); };
     const body = () => g.setTransform(K * (1 + b * .5), 0, 0, K * (1 + b), -K * 240 * b * .5, -K * foot * b);
     const put = n => { const r = RIG.art[n]; g.drawImage(E.iT, r[0], r[1], r[2], r[3], r[4], r[5], r[2] / 2, r[3] / 2); };
     if (E.iT.complete && E.iT.naturalWidth) {
-      joint('tail'); put('tailU'); body(); put('body'); joint('tail'); put('tail'); joint('armL'); put('armL'); joint('armR'); put('armR'); joint('scarf'); put('scarf'); joint('head'); put('head');
+      joint('tail'); put('tail'); body(); put('body'); joint('armL'); put('armL'); joint('tag'); put('tag'); joint('head'); put('head');
       if (!still) { const u = t - this.blinkAt; if (u > .3) this.blinkAt = t + 2.2 + Math.random() * 3.2; else if (u > 0) put('lid' + [0, 1, 2, 3, 3, 2, 1, 0][Math.min(7, Math.floor(u / .0375))]); }
-      for (const n of [this.mask && 'mask', this.hat]) if (n) { const o = this.overlay(n), r = RIG.hat[n]; if (r && o.naturalWidth) g.drawImage(o, r[0], r[1], r[2], r[3]); }
+      for (const n of [this.mask, this.hat]) if (n) { const o = this.overlay(n), r = RIG.hat[n]; if (r && o.naturalWidth) g.drawImage(o, r[0], r[1], r[2], r[3]); }
     } else if (E.iP.naturalWidth) { g.setTransform(K, 0, 0, K, 0, 0); g.drawImage(E.iP, 0, 0, 480, 580); }
     // light of the hour, painted on the cat only (a CSS filter would soften the picture)
     const tint = S.X === 3 ? 'rgba(20,28,64,.24)' : S.T === 3 ? 'rgba(16,30,92,.13)' : S.T === 2 ? 'rgba(255,128,60,.09)' : S.T === 0 ? 'rgba(255,150,190,.05)' : '';
@@ -95,7 +95,7 @@ class Scene {
     // golden ribbon of light: leaves the wand tip, loops, then spirals down around Titan (far half behind, near half in front)
     const N = 96, spin = t * .55 + this.pw * 1.2, pt = (u, o) => { const k = Math.min(1, u / .2), e = k * k * (3 - 2 * k), a = -1.2 - u * 15.5 + spin * (1 - e) * .0 + o + sin(t * .5 + u * 4) * .22, R = (24 + 26 * k) * (1 - e) + e * (82 + 32 * sin(u * 3.1) + this.pw * 10), cx = wx * (1 - e) + 262 * e, cy = wy + (u < .2 ? sin(k * 6.28) * 10 : 0) * (1 - e) + (532 - wy) * Math.pow(u, 1.05), z = sin(a); return [cx + cos(a) * R * Math.min(1, u * 14), cy + z * (9 + 15 * e) * Math.min(1, u * 14), z]; };
     for (const [o, wd, al] of [[0, 1, 1], [.5, .42, .6]]) { let p = pt(0, o); for (let i = 1; i <= N; i++) { const u = i / N, q = pt(u, o), g = q[2] > 0 ? G : B, d = .55 + .45 * q[2], h = Math.pow(.5 + .5 * sin(u * 19 - t * 3.4 + o * 5), 2), fa = Math.min(1, (1 - u) * 6), w = wd * (.8 + 3.4 * h) * (.55 + .6 * d) * (1 + this.pw);
-      const face = q[2] > 0 && q[1] > 268 && q[1] < 384 && q[0] > 206 && q[0] < 318 ? .12 : 1; g.lineCap = 'butt'; g.globalCompositeOperation = add;
+      const face = q[2] > 0 && q[1] > 272 && q[1] < 424 && q[0] > 184 && q[0] < 338 ? .12 : 1; g.lineCap = 'butt'; g.globalCompositeOperation = add;
       for (const [m, c, k] of o ? this.th : this.rb) { g.globalAlpha = Math.min(1, k * al * fa * face * (.35 + .65 * h + this.pw * .3) * (.5 + .5 * d)); g.strokeStyle = c; g.lineWidth = w * m; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }
       if ((i * 7) % 5 < 2 && face === 1) { const js = sin(i * 12.9 + Math.floor(t * 1.5 + i)) , jc = cos(i * 7.7 + Math.floor(t * 1.5 + i)), tw = Math.abs(sin(t * 3 + i * 1.7)); this.dot(g, q[0] + js * 13, q[1] + jc * 11, 1.4 + 2.6 * tw * d, '#FFC23D', tw * fa * .95); }
       p = q; } }

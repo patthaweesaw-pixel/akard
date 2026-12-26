@@ -13,9 +13,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Akard">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png?v=3">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
-<link rel="preload" as="image" href="titan-still.webp?v=2">
+<link rel="icon" href="icon-192.png?v=4">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<link rel="preload" as="image" href="titan-still.webp?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
@@ -254,7 +254,7 @@ let place=store.get('akard.place')||'';if(!PLACES[place])place=Object.keys(PLACE
 const data={};let tip=0;
 
 /* ---------- Titan ---------- */
-const face=(k,label,st='')=>`<img src="face${k&&k!=='none'?'-'+k:''}.webp?v=2" alt="${esc(label)}" style="${st}">`;
+const face=(k,label,st='')=>`<img src="face${k&&k!=='none'?'-'+k:''}.webp?v=4" alt="${esc(label)}" style="${st}">`;
 const COSTUMES={none:'ไม่ใส่หมวก',wizard:'หมวกพ่อมด',santa:'ซานต้า',party:'ปาร์ตี้ปีใหม่',straw:'สงกรานต์',astro:'นักบินอวกาศ'};
 function festival(d=new Date()){const m=d.getMonth()+1,x=d.getDate();if(m===12&&x>=20&&x<=26)return'santa';if((m===12&&x>=30)||(m===1&&x<=2))return'party';if(m===4&&x>=12&&x<=16)return'straw';return null}
 const FEST_LINE={santa:'เมอร์รี่คริสต์มาสเมี้ยว!',party:'สวัสดีปีใหม่เมี้ยว ขอให้ฟ้าใสทั้งปี!',straw:'สุขสันต์วันสงกรานต์ เล่นน้ำระวังแดดนะ'};
@@ -330,10 +330,10 @@ const clockPhase=()=>{const h=(new Date().getUTCHours()+7+new Date().getUTCMinut
 /* T: 0 dawn 1 day 2 dusk 3 night · X: 0 clear 1 cloud 2 rain 3 storm · dust on/off */
 function paint(T,X,dust,bolt){
  const p=THEME[T],n=T===3,wet=X>=2,clear=X===0&&!dust,R=document.documentElement.style,o=(id,v)=>{$(id).style.opacity=v},dark=X===3;
- const v={sky:dark?'#F3F7FF':p.sky,halo:dark?'#141C3ACC':p.halo,glass:dark?'rgba(43,55,96,.8)':p.glass,orb:p.orb,sheet:p.sheet,card:p.card,chip:p.chip,line:p.line,on:p.on,onink:p.onink,ink:n?'#F3F7FF':'#10234F',soft:n?'#A9BCE6':'#52617F',mute:n?'#93A7D6':'#5C6A88',gold:n?'#F6C760':'#8A6100',P:n?'#C9B6FF':'#6A4FC4',skyg:`linear-gradient(${p.g[0]},${p.g[1]} 55%,${p.g[2]})`,plate:`url(plate-${TNAME[T]}.webp)`};
+ const v={sky:dark?'#F3F7FF':p.sky,halo:dark?'#141C3ACC':p.halo,glass:dark?'rgba(43,55,96,.8)':p.glass,orb:p.orb,sheet:p.sheet,card:p.card,chip:p.chip,line:p.line,on:p.on,onink:p.onink,ink:n?'#F3F7FF':'#10234F',soft:n?'#A9BCE6':'#52617F',mute:n?'#93A7D6':'#5C6A88',gold:n?'#F6C760':'#8A6100',P:n?'#C9B6FF':'#6A4FC4',skyg:`linear-gradient(${p.g[0]},${p.g[1]} 55%,${p.g[2]})`,plate:`url(plate-${TNAME[T]}.webp?v=4)`};
  Object.assign(C,n?CF:CL);Object.entries({...v,...C}).forEach(([k,x])=>R.setProperty('--'+k,x));R.colorScheme=n?'dark':'light';
  document.querySelector('meta[name=theme-color]').content=dark?'#1A2344':p.meta;
- for(let k=0;k<4;k++){o('k'+k,+(k===T));const im=$('p'+k);if(k===T&&!im.getAttribute('src'))im.src=`plate-${TNAME[k]}.webp`;im.style.opacity=+(k===T)}
+ for(let k=0;k<4;k++){o('k'+k,+(k===T));const im=$('p'+k);if(k===T&&!im.getAttribute('src'))im.src=`plate-${TNAME[k]}.webp?v=4`;im.style.opacity=+(k===T)}
  $('tint').style.background=dust?(n?'#4B3A30':'#D0A56E'):['#FFFFFF',n?'#1B2747':'#B9C6D4',n?'#0E1730':'#6F88A6','#1A2344'][X];o('tint',dust?.5:[0,.5,.72,.9][X]);
  $('s-l2').style.filter=dust?'sepia(.45) saturate(.8) brightness(.95)':['none','saturate(.82) brightness(.96)','saturate(.65) brightness(.82)',n?'saturate(.7) brightness(.85)':'saturate(.5) brightness(.5)'][X];
  $('s-l1').style.filter=dark?'brightness(.45) sepia(1) hue-rotate(195deg) saturate(1.1)':n?'brightness(.4) sepia(1) hue-rotate(186deg) saturate(1.9)':wet?'brightness(.78)':T===2?'sepia(.45) saturate(2) hue-rotate(-22deg)':T===0?'sepia(.2) saturate(1.6) hue-rotate(-40deg)':'none';
@@ -342,9 +342,12 @@ function paint(T,X,dust,bolt){
 }
 const fit=()=>document.documentElement.style.setProperty('--s',$('hero').clientWidth?($('hero').clientWidth/390).toFixed(4):1);
 
+/* what Titan wears: moderate dust = N95, high dust = gas mask (same bands as the dust box) */
+const maskFor=(pm,aq)=>pm>37.5||aq>100?'gas':pm>25||aq>50?'n95':null;
+
 /* ---------- words ---------- */
 function advice(x){
- const L=[],P=PLACES[place].name;
+ const L=[],P=PLACES[place].name,mk=maskFor(pmNow(x).v,aqOf(place)?.aqi);
  if(x.night){
   const t=x.tom;L.push(x.cd&&x.cd.rain||x.sc==='storm'||x.sc==='heavyRain'?'ฝนตกอยู่ นอนอุ่นๆ นะเมี้ยว':'ราตรีสวัสดิ์เมี้ยว');
   if(t.p>=50)L.push(`พรุ่งนี้ฝน ${t.p}% พกร่มด้วยนะ`);else if(t.pm!=null&&t.pm>37.5)L.push('พรุ่งนี้ฝุ่นเยอะ อย่าลืมหน้ากาก');else L.push(`พรุ่งนี้ ${r0(t.lo)}–${r0(t.hi)}° อากาศดีนะ`);
@@ -354,7 +357,8 @@ function advice(x){
  else if(x.cd&&x.cd.rain)L.push(x.sc==='heavyRain'?'ฝนหนักมาก เลี่ยงถนนน้ำขังนะเมี้ยว':'ฝนตกอยู่ กางร่มด้วยนะเมี้ยว');
  else if(x.cd&&!x.cd.rain)L.push(`ฝนจะมาในอีก ~${x.cd.inMin} นาที พกร่มนะเมี้ยว`);
  if(x.pm!=null&&x.pm>75)L.push('ฝุ่นหนักมาก อยู่ในบ้านดีกว่า!');
- else if((x.pm!=null&&x.pm>37.5)||aqOf(place)?.aqi>100)L.push('ฝุ่นเยอะ ใส่หน้ากากก่อนออกนะ');
+ else if(mk==='gas')L.push('ฝุ่นสูง ใส่หน้ากากก่อนออกนะ');
+ else if(mk==='n95')L.push('ฝุ่นปานกลาง ใส่ N95 ไว้นะเมี้ยว');
  if(L.length<2&&x.hi>=42)L.push('ร้อนอันตราย อยู่ในร่มเยอะๆ นะ');
  if(L.length<2&&x.sc==='sunny'&&x.uvMax>=8&&x.hr<16)L.push('แดดแรง ทาครีมกันแดดด้วย');
  if(L.length<2&&!x.cd&&x.laterP>=50)L.push(`ราว ${hhmm(x.laterT)} ฝนอาจตก พกร่มไว้`);
@@ -381,11 +385,11 @@ const wi=(c,h)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" str
 function render(){
  const d=data[place];if(!d)return;const x=derive(d);window._x=x;
  const P=PLACES[place].name,cur=x.cur,day=!!cur.is_day,pm=pmNow(x).v,aq=aqOf(place)?.aqi;
- const dusty=pm!=null&&pm>37.5||aq>100;
+ const mk=maskFor(pm,aq),dusty=mk==='gas';
  let T={dawn:0,day:1,dusk:2,night:3}[x.phase],X={sunny:0,cloudy:1,lightRain:2,heavyRain:2,storm:3}[x.sc],hz=dusty&&X<2;
- if(demo[0]!==''){T=+demo[0];if(demo[1]!=null){X=+demo[1];hz=X===4;if(hz)X=0}}
+ if(demo[0]!==''){T=+demo[0];if(demo[1]!=null){X=+demo[1];hz=X===4;if(X>3)X=0}}
  paint(T,X,hz,X===3);renderAQ(x);
- if(SC){SC.mask=dusty||demo[1]==='4';const c=demo[2]||costume();SC.hat=c==='none'?null:c;SC.kick()}
+ if(SC){SC.mask=demo[1]==='4'?'gas':demo[1]==='5'?'n95':mk;const c=demo[2]||costume();SC.hat=c==='none'?null:c;SC.kick()}
  const ex=festival()?[FEST_LINE[festival()],...EXTRAS]:EXTRAS;$('speech').textContent=tip?ex[(tip-1)%ex.length]:advice(x);
  // countdown
  let t,s;
@@ -617,10 +621,10 @@ async function makeShare(){
  const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const c=cv.getContext('2d');
  const T=SC?.sim?.T??1,p=THEME[T],n=T===3,wet=SC?.sim?.wet,hat=SC?.hat,g=c.createLinearGradient(0,0,0,1000);p.g.forEach((k,i)=>g.addColorStop([0,.5,1][i],k));c.fillStyle=g;c.fillRect(0,0,1080,1350);
  if(wet){c.fillStyle=n?'rgba(14,23,48,.6)':'rgba(111,136,166,.6)';c.fillRect(0,0,1080,1350)}
- const [pl,cat,ov,mk]=await Promise.all([loadImg(`plate-${TNAME[T]}.webp`),loadImg('titan-still.webp?v=2'),hat?loadImg('hat-'+hat+'.webp'):null,SC?.mask?loadImg('hat-mask.webp'):null,document.fonts.ready]);
+ const [pl,cat,ov,mk]=await Promise.all([loadImg(`plate-${TNAME[T]}.webp?v=4`),loadImg('titan-still.webp?v=4'),hat?loadImg('hat-'+hat+'.webp?v=4'):null,SC?.mask?loadImg('hat-'+SC.mask+'.webp?v=4'):null,document.fonts.ready]);
  if(pl)c.drawImage(pl,-20,-330,1120,1120*pl.naturalHeight/pl.naturalWidth);
  const z=1.42,cx=430,cy=250;if(cat)c.drawImage(cat,cx,cy,480*z,580*z);
- for(const [o,k] of [[mk,'mask'],[ov,hat]])if(o){const b=RIG.hat[k];c.drawImage(o,cx+b[0]*z,cy+b[1]*z,b[2]*z,b[3]*z)}
+ for(const [o,k] of [[mk,SC?.mask],[ov,hat]])if(o){const b=RIG.hat[k];c.drawImage(o,cx+b[0]*z,cy+b[1]*z,b[2]*z,b[3]*z)}
  const F=(w,s)=>`${w} ${s}px Mali, 'IBM Plex Sans Thai', sans-serif`,now=new Date();
  c.fillStyle=n||SC?.sim?.X===3?'#F3F7FF':p.sky;c.textAlign='left';c.font=F(700,190);c.fillText(r0(x.cur.temperature_2m)+'°',60,250);c.font=F(600,44);c.fillText(PLACES[place].name,66,86);c.font=F(600,40);c.fillText(condOf(x.cur.weather_code,!!x.cur.is_day),68,318);
  c.font=F(500,30);c.fillText(`${['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][now.getDay()]} ${now.getDate()} ${TH_MON[now.getMonth()]} ${now.getFullYear()+543}`,68,366);

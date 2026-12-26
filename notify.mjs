@@ -54,8 +54,10 @@ async function water() {
 
 const fmtWindow = rows => { const wet = rows.filter(x => x.p >= 50); if (!wet.length) return ''; const h = wet[0].h; return h < 12 ? ' ช่วงเช้า' : h < 16 ? ' ช่วงบ่าย' : ' ช่วงเย็น'; };
 const dot = v => v == null ? '⚪' : v > 75 ? '🔴' : v > 37.5 ? '🟠' : v > 25 ? '🟡' : '🟢';
+// ฝุ่นปานกลาง = N95 · ฝุ่นสูง = หน้ากากกันแก๊ส (เกณฑ์เดียวกับในแอป)
+const midDust = (pm, ...aqi) => pm > 25 || aqi.some(v => v > 50);
 const sky = c => c >= 95 ? '⛈' : c >= 61 ? '🌧' : c >= 51 ? '🌦' : c >= 2 ? '⛅' : '☀️';
-const IMG = () => `${APP}icon-512.png?v=3`;
+const IMG = () => `${APP}icon-512.png?v=4`;
 
 async function main() {
   const now = bkkNow(), hour = now.getUTCHours();
@@ -92,6 +94,7 @@ async function main() {
     const todo = [];
     if (rain) todo.push(['☔', 'พกร่ม']);
     if (pmMax > 75) todo.push(['😷', 'ฝุ่นหนักมาก เลี่ยงอยู่กลางแจ้ง']); else if (dust || aqBad) todo.push(['😷', 'ใส่หน้ากาก']);
+    else if (midDust(pmMax, aq?.aqi)) todo.push(['😷', 'ฝุ่นปานกลาง พก N95 ไว้']);
     if (H.cold) todo.push(['🧣', 'หยิบเสื้อแขนยาว']);
     if (hot && !rain) todo.push(['🕶', hiIdx >= 42 ? 'ร้อนจัด ดื่มน้ำบ่อยๆ' : 'ทาครีมกันแดด']);
     title = todo.length ? `${todo.map(t => t[0]).join('')} ${todo.map(t => t[1]).join(' + ')}นะเมี้ยว` : '✨ ฟ้าดี ฝุ่นน้อย ลุยได้เลยเมี้ยว!';
@@ -110,6 +113,7 @@ async function main() {
     title = rain && dust ? '☔😷 ขากลับทั้งฝนทั้งฝุ่น กางร่ม + ใส่หน้ากากนะเมี้ยว'
       : rain ? (W.soon != null ? `☔ ฝนจะมาใน ~${W.soon || 0} นาที กางร่มให้พร้อมนะเมี้ยว` : '☔ ขากลับมีฝน กางร่มให้พร้อมนะเมี้ยว')
       : dust || aqBad ? '😷 ขากลับฝุ่นเยอะ ใส่หน้ากากนะเมี้ยว'
+      : midDust(pmMax, aq?.aqi, ...Object.values(extra).map(a => a.aqi)) ? '😷 ขากลับฝุ่นปานกลาง ใส่ N95 นะเมี้ยว'
       : '🌙 ขากลับฟ้าโปร่ง ฝุ่นน้อย กลับบ้านสบายๆ นะเมี้ยว';
     if (W.soon === 0) title = `🌧 ฝนตกอยู่ที่${W.name} กางร่มก่อนออกนะเมี้ยว`;
     if (aqLine) lines.push(aqLine);
@@ -178,6 +182,7 @@ function buildCard(mode, H, W, AT, stops, test, air) {
   const dayRows = H.range(10, 17);
   const feels = r0(Math.max(H.hi, ...dayRows.map(x => heatIndex(x.t, x.rh))));
   const rain = rainMax >= 50, dust = pmMax > 37.5 || air.aqBad || Object.values(air.extra).some(a => a.aqi > 100), storm = H.dcode >= 95 || W.dcode >= 95;
+  const mid = !dust && midDust(pmMax, air.aq?.aqi, ...Object.values(air.extra).map(a => a.aqi));
   let headline, sub;
   if (mode === 'morning') {
     if (rain && dust) { headline = 'ทั้งฝนทั้งฝุ่น เตรียมพร้อม'; sub = `ฝน${when(first.h)} · ${nowTxt}`; }
@@ -185,6 +190,7 @@ function buildCard(mode, H, W, AT, stops, test, air) {
     else if (dust) { headline = pmMax > 75 ? 'ฝุ่นหนักมาก ระวังนะ' : 'ฝุ่นเยอะ ใส่หน้ากากนะ'; sub = nowTxt; }
     else if (H.cold) { headline = 'ลมหนาวมา หยิบเสื้อนะ'; sub = `ต่ำสุด ${H.cold.min}° เย็นลง ${H.cold.drop}° จากเมื่อวาน`; }
     else if (feels >= 41) { headline = 'ร้อนจัด ดื่มน้ำเยอะๆ'; sub = `รู้สึกเหมือน ${feels}° ช่วงบ่าย`; }
+    else if (mid) { headline = 'ฝุ่นปานกลาง พก\u00a0N95 นะ'; sub = nowTxt; }
     else { headline = 'ฟ้าดี ฝุ่นน้อย ลุยเลย'; sub = 'วันนี้ไม่ต้องพกร่ม ไม่ต้องใส่หน้ากาก'; }
   } else {
     if (W.soon === 0) { headline = `ฝนตกอยู่ที่${W.name}`; sub = 'กางร่มก่อนออกจากที่ทำงานนะ'; }
@@ -193,6 +199,7 @@ function buildCard(mode, H, W, AT, stops, test, air) {
     else if (rain && dust) { headline = 'ขากลับทั้งฝนทั้งฝุ่น'; sub = 'กางร่ม + ใส่หน้ากากนะ'; }
     else if (rain) { headline = 'ขากลับมีฝน กางร่มนะ'; sub = `ฝนราว ${hh(first.h)}`; }
     else if (dust) { headline = 'ขากลับฝุ่นเยอะ ใส่หน้ากากนะ'; sub = nowTxt; }
+    else if (mid) { headline = 'ขากลับฝุ่นปานกลาง ใส่ N95 นะ'; sub = nowTxt; }
     else { headline = 'กลับบ้านสบายๆ นะ'; sub = 'ฟ้าโปร่ง ฝุ่นน้อย'; }
   }
   const slot = (label, time, src, h) => { const x = src.at(h) || {}; return { label, time, code: x.code ?? H.dcode, t: x.t ?? '-', p: x.p ?? 0 }; };
@@ -200,7 +207,7 @@ function buildCard(mode, H, W, AT, stops, test, air) {
   return {
     mode, greeting: mode === 'morning' ? 'อรุณสวัสดิ์' : 'ก่อนกลับบ้าน',
     dateLabel: `${TH_DAY[now.getUTCDay()]} ${now.getUTCDate()} ${TH_MON[now.getUTCMonth()]}`,
-    scene: rain ? 'rain' : dust ? 'dust' : 'clear', mask: dust, hat: festHat(now),
+    scene: rain ? 'rain' : dust ? 'dust' : 'clear', mask: dust ? 'gas' : mid ? 'n95' : null, hat: festHat(now),
     headline, sub, hi: H.hi, lo: H.lo, feels,
     air: air.aq ? { aqi: air.aq.aqi, pm: air.pmShow, note: `ฝุ่นที่${air.spot.name} · AirVisual ${new Date(new Date(air.aq.ts).getTime() + 7 * 3600e3).toISOString().slice(11, 16)}` } : { aqi: null, pm: pmMax, note: 'ฝุ่นเป็นค่าพยากรณ์ (Open-Meteo)' },
     rain: { max: rainMax, label: startLabel, hours },

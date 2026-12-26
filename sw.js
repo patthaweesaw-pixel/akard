@@ -1,5 +1,5 @@
-const V='akard-v16',ART='akard-art-1';
-const SHELL=['./','index.html','scene.js','titan-still.webp?v=2','manifest.webmanifest','icon-192.png?v=3','apple-touch-icon.png?v=3'];
+const V='akard-v18',ART='akard-art-2';
+const SHELL=['./','index.html','scene.js','titan-still.webp?v=4','manifest.webmanifest','icon-192.png?v=4','apple-touch-icon.png?v=4'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('akard-')&&k!==V&&k!==ART).map(k=>caches.delete(k)))).then(()=>caches.open(ART)).then(async k=>{for(const r of await k.keys())if(/\/(titan|titan-still|ov-\w+|face[\w-]*)\.webp$/.test(r.url))await k.delete(r)}).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
