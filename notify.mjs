@@ -57,7 +57,7 @@ const dot = v => v == null ? '⚪' : v > 75 ? '🔴' : v > 37.5 ? '🟠' : v > 2
 // ฝุ่นปานกลาง = N95 · ฝุ่นสูง = หน้ากากกันแก๊ส (เกณฑ์เดียวกับในแอป)
 const midDust = (pm, ...aqi) => pm > 25 || aqi.some(v => v > 50);
 const sky = c => c >= 95 ? '⛈' : c >= 61 ? '🌧' : c >= 51 ? '🌦' : c >= 2 ? '⛅' : '☀️';
-const IMG = () => `${APP}icon-512.png?v=4`;
+const IMG = () => `${APP}icon-512.png?v=5`;
 
 async function main() {
   const now = bkkNow(), hour = now.getUTCHours();
