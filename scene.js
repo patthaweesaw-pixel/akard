@@ -4,7 +4,7 @@ class Scene {
   constructor() {
     const $ = i => document.getElementById(i); this.E = {}; ['l0','l1','l2','l3','far','back','cat','front'].forEach(k => { this.E[k] = $('s-' + k); }); this.E.scene = $('hero');
     this.ov = {}; this.on = true; this.hat = null; this.mask = null;
-    const I = this.I = {}; const im = (k, src) => { const i = new Image(); i.decoding = 'async'; i.src = src; this.E[k] = i; }; im('iP', 'titan-still.webp?v=4'); im('iT', 'titan-hd.webp?v=4'); im('iL', 'lantern.webp'); im('iS', 'star.webp'); im('iB', 'books.webp'); im('iF', 'fish.webp');
+    const I = this.I = {}; const im = (k, src) => { const i = new Image(); i.decoding = 'async'; i.src = src; this.E[k] = i; }; im('iP', 'titan-still.webp?v=5'); im('iT', 'titan-hd.webp?v=5'); im('iL', 'lantern.webp'); im('iS', 'star.webp'); im('iB', 'books.webp'); im('iF', 'fish.webp');
     this.blinkAt = 2.5; this.pw = 0; this.sp = []; this.rb = [[4.2, '#FF9E1F', .18], [2, '#FFC23D', .45], [.8, '#FFF6CF', .95]]; this.th = [[2.4, '#FFB52E', .4], [.9, '#FFF6CF', .9]]; this.mx = 0; this.my = 0; this.tx = 0; this.ty = 0;
     this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const rnd = (a, b) => a + Math.random() * (b - a);
@@ -32,7 +32,7 @@ class Scene {
     };
     requestAnimationFrame(loop);
   }
-  overlay(k) { if (!this.ov[k]) { const i = new Image(); i.src = 'hat-' + k + '.webp?v=4'; this.ov[k] = i; } return this.ov[k]; }
+  overlay(k) { if (!this.ov[k]) { const i = new Image(); i.src = 'hat-' + k + '.webp?v=5'; this.ov[k] = i; } return this.ov[k]; }
   fire() {
     this.pw = 1; this.ring = performance.now() / 1000;
     for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, b = Math.random() * 2 - 1, v = 60 + Math.random() * 150; this.sp.push({ x: 262, y: 400, z: 1, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, vz: b * .75, l: 1, k: .45 + Math.random() * .4, star: i % 3 === 0, h: i % 4, r: Math.random() * 6 }); }
