@@ -342,27 +342,27 @@ function paint(T,X,dust,bolt){
 }
 const fit=()=>document.documentElement.style.setProperty('--s',$('hero').clientWidth?($('hero').clientWidth/390).toFixed(4):1);
 
-/* what Titan wears: moderate dust = N95, high dust = gas mask (same bands as the dust box) */
-const maskFor=(pm,aq)=>pm>37.5||aq>100?'gas':pm>25||aq>50?'n95':null;
+/* what Titan wears, by PM2.5 alone: up to 30 nothing, over 30 N95, over 50 gas mask */
+const maskFor=pm=>pm>50?'gas':pm>30?'n95':null;
 
 /* ---------- words ---------- */
 function advice(x){
- const L=[],P=PLACES[place].name,mk=maskFor(pmNow(x).v,aqOf(place)?.aqi);
+ const L=[],P=PLACES[place].name,pv=pmNow(x).v,mk=maskFor(pv);
  if(x.night){
   const t=x.tom;L.push(x.cd&&x.cd.rain||x.sc==='storm'||x.sc==='heavyRain'?'ฝนตกอยู่ นอนอุ่นๆ นะเมี้ยว':'ราตรีสวัสดิ์เมี้ยว');
-  if(t.p>=50)L.push(`พรุ่งนี้ฝน ${t.p}% พกร่มด้วยนะ`);else if(t.pm!=null&&t.pm>37.5)L.push('พรุ่งนี้ฝุ่นเยอะ อย่าลืมหน้ากาก');else L.push(`พรุ่งนี้ ${r0(t.lo)}–${r0(t.hi)}° อากาศดีนะ`);
+  if(t.p>=50)L.push(`พรุ่งนี้ฝน ${t.p}% พกร่มด้วยนะ`);else if(t.pm>50)L.push('พรุ่งนี้ฝุ่นสูง อย่าลืมหน้ากาก');else if(t.pm>30)L.push('พรุ่งนี้ฝุ่นปานกลาง พก N95 ด้วยนะ');else L.push(`พรุ่งนี้ ${r0(t.lo)}–${r0(t.hi)}° อากาศดีนะ`);
   return L.join('\n');
  }
  if(x.sc==='storm')L.push('พายุเข้า! อยู่ในอาคาร ห่างต้นไม้ใหญ่นะ');
  else if(x.cd&&x.cd.rain)L.push(x.sc==='heavyRain'?'ฝนหนักมาก เลี่ยงถนนน้ำขังนะเมี้ยว':'ฝนตกอยู่ กางร่มด้วยนะเมี้ยว');
  else if(x.cd&&!x.cd.rain)L.push(`ฝนจะมาในอีก ~${x.cd.inMin} นาที พกร่มนะเมี้ยว`);
- if(x.pm!=null&&x.pm>75)L.push('ฝุ่นหนักมาก อยู่ในบ้านดีกว่า!');
+ if(pv>75)L.push('ฝุ่นหนักมาก อยู่ในบ้านดีกว่า!');
  else if(mk==='gas')L.push('ฝุ่นสูง ใส่หน้ากากก่อนออกนะ');
- else if(mk==='n95')L.push('ฝุ่นปานกลาง ใส่ N95 ไว้นะเมี้ยว');
+ else if(mk==='n95')L.push(pv>37.5?'ฝุ่นเริ่มเยอะ ใส่ N95 ก่อนออกนะ':'ฝุ่นปานกลาง ใส่ N95 ไว้นะเมี้ยว');
  if(L.length<2&&x.hi>=42)L.push('ร้อนอันตราย อยู่ในร่มเยอะๆ นะ');
  if(L.length<2&&x.sc==='sunny'&&x.uvMax>=8&&x.hr<16)L.push('แดดแรง ทาครีมกันแดดด้วย');
  if(L.length<2&&!x.cd&&x.laterP>=50)L.push(`ราว ${hhmm(x.laterT)} ฝนอาจตก พกร่มไว้`);
- if(!L.length)L.push(x.pm!=null&&x.pm<=25&&!(aqOf(place)?.aqi>50)?'อากาศดีมาก เปิดหน้าต่างรับลมได้เลยเมี้ยว':'วันนี้อากาศโอเคนะเมี้ยว');
+ if(!L.length)L.push(pv!=null&&pv<=25&&!(aqOf(place)?.aqi>50)?'อากาศดีมาก เปิดหน้าต่างรับลมได้เลยเมี้ยว':'วันนี้อากาศโอเคนะเมี้ยว');
  return L.slice(0,2).join('\n');
 }
 const EXTRAS=['ดื่มน้ำเยอะๆ นะเมี้ยว','วันนี้สู้ๆ นะ\nเดี๋ยว Titan เฝ้าฟ้าให้','แตะลูกแก้วบนปราสาท\nดูพรุ่งนี้ได้นะ','ขอขนมหน่อยได้ไหมเมี้ยว','อย่าลืมพักสายตาบ้างนะ'];
@@ -385,7 +385,7 @@ const wi=(c,h)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" str
 function render(){
  const d=data[place];if(!d)return;const x=derive(d);window._x=x;
  const P=PLACES[place].name,cur=x.cur,day=!!cur.is_day,pm=pmNow(x).v,aq=aqOf(place)?.aqi;
- const mk=maskFor(pm,aq),dusty=mk==='gas';
+ const mk=maskFor(pm),dusty=mk==='gas';
  let T={dawn:0,day:1,dusk:2,night:3}[x.phase],X={sunny:0,cloudy:1,lightRain:2,heavyRain:2,storm:3}[x.sc],hz=dusty&&X<2;
  if(demo[0]!==''){T=+demo[0];if(demo[1]!=null){X=+demo[1];hz=X===4;if(X>3)X=0}}
  paint(T,X,hz,X===3);renderAQ(x);

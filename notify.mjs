@@ -54,8 +54,10 @@ async function water() {
 
 const fmtWindow = rows => { const wet = rows.filter(x => x.p >= 50); if (!wet.length) return ''; const h = wet[0].h; return h < 12 ? ' ช่วงเช้า' : h < 16 ? ' ช่วงบ่าย' : ' ช่วงเย็น'; };
 const dot = v => v == null ? '⚪' : v > 75 ? '🔴' : v > 37.5 ? '🟠' : v > 25 ? '🟡' : '🟢';
-// ฝุ่นปานกลาง = N95 · ฝุ่นสูง = หน้ากากกันแก๊ส (เกณฑ์เดียวกับในแอป)
-const midDust = (pm, ...aqi) => pm > 25 || aqi.some(v => v > 50);
+// วัดจาก PM2.5 อย่างเดียว (เกณฑ์เดียวกับในแอป): ไม่เกิน 30 ไม่ใส่ · เกิน 30 = N95 · เกิน 50 = หน้ากากกันแก๊ส
+const maskFor = pm => pm > 50 ? 'gas' : pm > 30 ? 'n95' : null;
+const midWord = pm => pm > 37.5 ? 'ฝุ่นเริ่มเยอะ' : 'ฝุ่นปานกลาง';
+const realPm = a => a && a.main === 'p2' ? r0(aqiToPm(a.aqi)) : null;
 const sky = c => c >= 95 ? '⛈' : c >= 61 ? '🌧' : c >= 51 ? '🌦' : c >= 2 ? '⛅' : '☀️';
 const IMG = () => `${APP}icon-512.png?v=5`;
 
@@ -70,9 +72,8 @@ async function main() {
   const spot = mode === 'morning' ? H : W;
   let aq = await airNow(spot.p);
   if (aq && !(Date.now() - new Date(aq.ts) < 4 * 3600e3)) aq = null;
-  const aqBad = !!aq && aq.aqi > 100;
   // PM2.5 ตอนนี้: คำนวณกลับจาก AQI เมื่อ PM2.5 เป็นมลพิษหลัก ไม่งั้นใช้ค่าแบบจำลอง
-  const pmReal = aq && aq.main === 'p2' ? r0(aqiToPm(aq.aqi)) : null;
+  const pmReal = realPm(aq);
   const pmShow = pmReal ?? (aq && spot.pmNow != null ? Math.min(spot.pmNow, r0(aqiToPm(aq.aqi))) : spot.pmNow);
   const aqLine = aq ? `😷 ฝุ่นตอนนี้ที่${spot.name} ${dot(pmShow)} PM2.5 ${pmShow ?? '-'} · AQI ${aq.aqi}${aq.main !== 'p2' ? ` (${POL[aq.main] ?? aq.main} เด่น)` : ''}` : null;
   // ค่าฝุ่นของสถานที่อื่นในเส้นทาง (เช่น ที่ทำงานของอีกคน)
@@ -90,40 +91,40 @@ async function main() {
     const pms = H.range(6, 18).map(x => x.pm).filter(v => v != null);
     const pmMax = Math.max(pmReal ?? 0, ...pms) || null;
     const hiIdx = Math.max(...day.map(x => heatIndex(x.t, x.rh)));
-    const rain = rainMax >= 50, dust = pmMax != null && pmMax > 37.5, hot = hiIdx >= 41 || H.uvMax >= 9;
+    const rain = rainMax >= 50, dust = maskFor(pmMax) === 'gas', hot = hiIdx >= 41 || H.uvMax >= 9;
     const todo = [];
     if (rain) todo.push(['☔', 'พกร่ม']);
-    if (pmMax > 75) todo.push(['😷', 'ฝุ่นหนักมาก เลี่ยงอยู่กลางแจ้ง']); else if (dust || aqBad) todo.push(['😷', 'ใส่หน้ากาก']);
-    else if (midDust(pmMax, aq?.aqi)) todo.push(['😷', 'ฝุ่นปานกลาง พก N95 ไว้']);
+    if (pmMax > 75) todo.push(['😷', 'ฝุ่นหนักมาก เลี่ยงอยู่กลางแจ้ง']); else if (dust) todo.push(['😷', 'ใส่หน้ากาก']);
+    else if (maskFor(pmMax)) todo.push(['😷', `${midWord(pmMax)} พก N95 ไว้`]);
     if (H.cold) todo.push(['🧣', 'หยิบเสื้อแขนยาว']);
     if (hot && !rain) todo.push(['🕶', hiIdx >= 42 ? 'ร้อนจัด ดื่มน้ำบ่อยๆ' : 'ทาครีมกันแดด']);
     title = todo.length ? `${todo.map(t => t[0]).join('')} ${todo.map(t => t[1]).join(' + ')}นะเมี้ยว` : '✨ ฟ้าดี ฝุ่นน้อย ลุยได้เลยเมี้ยว!';
-    lines.push(`${sky(rainMax >= 50 ? code : Math.min(code, 3))} ${H.lo}° ถึง ${H.hi}° · ฝน ${rainMax}%${fmtWindow([...day, ...dayW])}${aqLine ? '' : ` · ฝุ่นสูงสุด ${dot(pmMax)} ${pmMax ?? '-'}`}`);
+    lines.push(`${sky(rainMax >= 50 ? code : Math.min(code, 3))} ${H.lo}° ถึง ${H.hi}° · ฝน ${rainMax}%${fmtWindow([...day, ...dayW])}${aqLine && maskFor(pmShow) === maskFor(pmMax) ? '' : ` · PM2.5 สูงสุด ${dot(pmMax)} ${pmMax ?? '-'}`}`);
     if (aqLine) lines.push(aqLine);
     if (H.cold) lines.push(`🧣 ลมหนาวมาแล้ว! ต่ำสุด ${H.cold.min}° เย็นลง ${H.cold.drop}°`);
     if (waterLine) lines.push(waterLine);
     lines.push(`กดค้างเพื่อดูการ์ดเต็ม ✦${test}`);
-    mood = code >= 95 ? 'storm' : rain && (dust || aqBad) ? 'raindust' : rain ? 'rain' : dust || aqBad ? 'dust' : H.cold ? 'cold' : hot ? 'hot' : 'clear';
+    mood = code >= 95 ? 'storm' : rain && dust ? 'raindust' : rain ? 'rain' : dust ? 'dust' : H.cold ? 'cold' : hot ? 'hot' : 'clear';
     urgent = rainMax >= 70 || (pmMax ?? 0) > 75;
   } else {
     const eveW = W.range(16, 19), eveH = H.range(16, 19), eveS = stops.flatMap(([t, p]) => AT[p].range(hr(t), hr(t) + 1));
     const rainMax = Math.max(...eveW.map(x => x.p), ...eveH.map(x => x.p), ...eveS.map(x => x.p));
-    const pmMax = Math.max(pmReal ?? 0, ...[...eveW, ...eveH, ...eveS].map(x => x.pm ?? 0));
-    const rain = rainMax >= 50 || W.soon != null, dust = pmMax > 37.5 || Object.values(extra).some(a => a.aqi > 100);
+    const pmMax = Math.max(pmReal ?? 0, ...Object.values(extra).map(a => realPm(a) ?? 0), ...[...eveW, ...eveH, ...eveS].map(x => x.pm ?? 0));
+    const rain = rainMax >= 50 || W.soon != null, dust = maskFor(pmMax) === 'gas';
     title = rain && dust ? '☔😷 ขากลับทั้งฝนทั้งฝุ่น กางร่ม + ใส่หน้ากากนะเมี้ยว'
       : rain ? (W.soon != null ? `☔ ฝนจะมาใน ~${W.soon || 0} นาที กางร่มให้พร้อมนะเมี้ยว` : '☔ ขากลับมีฝน กางร่มให้พร้อมนะเมี้ยว')
-      : dust || aqBad ? '😷 ขากลับฝุ่นเยอะ ใส่หน้ากากนะเมี้ยว'
-      : midDust(pmMax, aq?.aqi, ...Object.values(extra).map(a => a.aqi)) ? '😷 ขากลับฝุ่นปานกลาง ใส่ N95 นะเมี้ยว'
+      : dust ? '😷 ขากลับฝุ่นเยอะ ใส่หน้ากากนะเมี้ยว'
+      : maskFor(pmMax) ? `😷 ขากลับ${midWord(pmMax)} ใส่ N95 นะเมี้ยว`
       : '🌙 ขากลับฟ้าโปร่ง ฝุ่นน้อย กลับบ้านสบายๆ นะเมี้ยว';
     if (W.soon === 0) title = `🌧 ฝนตกอยู่ที่${W.name} กางร่มก่อนออกนะเมี้ยว`;
     if (aqLine) lines.push(aqLine);
     for (const [t, p, label] of stops) {
       const x = AT[p].at(hr(t)), a = extra[p];
-      lines.push(`${p === HOME ? '🏠' : p === WORK ? '🏢' : '💼'} ${t} ${label} · ฝน ${x?.p ?? '-'}%${a ? ` · AQI ${a.aqi}` : aqLine ? '' : ` · ฝุ่น ${dot(x?.pm)} ${x?.pm ?? '-'}`}`);
+      lines.push(`${p === HOME ? '🏠' : p === WORK ? '🏢' : '💼'} ${t} ${label} · ฝน ${x?.p ?? '-'}%${realPm(a) != null ? ` · ${dot(realPm(a))} PM2.5 ${realPm(a)}` : a ? ` · AQI ${a.aqi}` : aqLine ? '' : ` · ฝุ่น ${dot(x?.pm)} ${x?.pm ?? '-'}`}`);
     }
     if (waterLine) lines.push(waterLine);
     lines.push(`เดินทางปลอดภัยนะ ✦${test}`);
-    mood = code >= 95 ? 'storm' : rain && (dust || aqBad) ? 'raindust' : rain ? 'rain' : dust || aqBad ? 'dust' : 'clear';
+    mood = code >= 95 ? 'storm' : rain && dust ? 'raindust' : rain ? 'rain' : dust ? 'dust' : 'clear';
     urgent = rainMax >= 70 || W.soon != null;
   }
   const actions = [{ action: 'view', label: 'เปิด Akard', url: APP, clear: true }, { action: 'view', label: waterBad ? 'ดูระดับน้ำ' : 'ดูฝุ่นรอบบ้าน', url: APP + (waterBad ? '#water' : '#dust') }];
@@ -135,8 +136,8 @@ async function main() {
   try {
     const { renderPNG } = await import('./card.mjs');
     // การ์ดโชว์ค่าของที่ที่ฝุ่นแย่สุดในเส้นทาง จะได้ตรงกับคำเตือน
-    const [wp, wx] = Object.entries(extra).sort((m, n) => n[1].aqi - m[1].aqi)[0] ?? [], worse = wx && wx.aqi > 100 && wx.aqi > (aq?.aqi ?? 0);
-    const air = worse ? { aq: wx, pmReal: wx.main === 'p2' ? r0(aqiToPm(wx.aqi)) : null, pmShow: r0(wx.main === 'p2' ? aqiToPm(wx.aqi) : Math.min(aqiToPm(wx.aqi), AT[wp].pmNow ?? 999)), aqBad: true, spot: AT[wp] } : { aq, pmReal, pmShow, aqBad, spot };
+    const [wp, wx] = Object.entries(extra).sort((m, n) => (realPm(n[1]) ?? 0) - (realPm(m[1]) ?? 0))[0] ?? [], worse = maskFor(realPm(wx)) && realPm(wx) > (pmShow ?? 0);
+    const air = worse ? { aq: wx, pmReal: realPm(wx), pmShow: realPm(wx), spot: AT[wp] } : { aq, pmReal, pmShow, spot };
     const card = buildCard(mode, H, W, AT, stops, test, { extra, ...air });
     png = renderPNG(card);
     if (DRY) { (await import('node:fs')).writeFileSync(`card-${mode}.png`, png); }
@@ -178,11 +179,12 @@ function buildCard(mode, H, W, AT, stops, test, air) {
   const pmRows = (mode === 'morning' ? H.range(6, 18) : [...W.range(16, 19), ...H.range(16, 19), ...stops.flatMap(([t, p]) => AT[p].range(hr(t), hr(t)))]).filter(x => x.pm != null);
   let pmTop = pmRows.reduce((m, x) => (!m || x.pm > m.pm ? x : m), null);
   const pmMax = Math.max(air.pmReal ?? 0, pmTop ? pmTop.pm : (H.pmNow ?? 0));
-  const nowTxt = air.aq ? `${air.spot.p !== HOME && air.spot.p !== WORK ? air.spot.name : 'ตอนนี้'} PM2.5 ${air.pmShow} · AQI ${air.aq.aqi}` : `ฝุ่นสูงสุด ${pmMax} ตอน ${hh(pmTop?.h ?? 7)}`;
+  // ถ้าช่วงอื่นของวันฝุ่นหนักกว่าตอนนี้ บอกค่าสูงสุดแทน จะได้ตรงกับหน้ากากที่ Titan ใส่
+  const nowTxt = air.aq && maskFor(air.pmShow) === maskFor(pmMax) ? `${air.spot.p !== HOME && air.spot.p !== WORK ? air.spot.name : 'ตอนนี้'} PM2.5 ${air.pmShow} · AQI ${air.aq.aqi}` : `PM2.5 สูงสุด ${pmMax} ราว ${hh(pmTop?.h ?? 7)}`;
   const dayRows = H.range(10, 17);
   const feels = r0(Math.max(H.hi, ...dayRows.map(x => heatIndex(x.t, x.rh))));
-  const rain = rainMax >= 50, dust = pmMax > 37.5 || air.aqBad || Object.values(air.extra).some(a => a.aqi > 100), storm = H.dcode >= 95 || W.dcode >= 95;
-  const mid = !dust && midDust(pmMax, air.aq?.aqi, ...Object.values(air.extra).map(a => a.aqi));
+  const rain = rainMax >= 50, dust = maskFor(pmMax) === 'gas', storm = H.dcode >= 95 || W.dcode >= 95;
+  const mid = maskFor(pmMax) === 'n95';
   let headline, sub;
   if (mode === 'morning') {
     if (rain && dust) { headline = 'ทั้งฝนทั้งฝุ่น เตรียมพร้อม'; sub = `ฝน${when(first.h)} · ${nowTxt}`; }
@@ -190,7 +192,7 @@ function buildCard(mode, H, W, AT, stops, test, air) {
     else if (dust) { headline = pmMax > 75 ? 'ฝุ่นหนักมาก ระวังนะ' : 'ฝุ่นเยอะ ใส่หน้ากากนะ'; sub = nowTxt; }
     else if (H.cold) { headline = 'ลมหนาวมา หยิบเสื้อนะ'; sub = `ต่ำสุด ${H.cold.min}° เย็นลง ${H.cold.drop}° จากเมื่อวาน`; }
     else if (feels >= 41) { headline = 'ร้อนจัด ดื่มน้ำเยอะๆ'; sub = `รู้สึกเหมือน ${feels}° ช่วงบ่าย`; }
-    else if (mid) { headline = 'ฝุ่นปานกลาง พก\u00a0N95 นะ'; sub = nowTxt; }
+    else if (mid) { headline = `${midWord(pmMax)} พก\u00a0N95 นะ`; sub = nowTxt; }
     else { headline = 'ฟ้าดี ฝุ่นน้อย ลุยเลย'; sub = 'วันนี้ไม่ต้องพกร่ม ไม่ต้องใส่หน้ากาก'; }
   } else {
     if (W.soon === 0) { headline = `ฝนตกอยู่ที่${W.name}`; sub = 'กางร่มก่อนออกจากที่ทำงานนะ'; }
@@ -199,7 +201,7 @@ function buildCard(mode, H, W, AT, stops, test, air) {
     else if (rain && dust) { headline = 'ขากลับทั้งฝนทั้งฝุ่น'; sub = 'กางร่ม + ใส่หน้ากากนะ'; }
     else if (rain) { headline = 'ขากลับมีฝน กางร่มนะ'; sub = `ฝนราว ${hh(first.h)}`; }
     else if (dust) { headline = 'ขากลับฝุ่นเยอะ ใส่หน้ากากนะ'; sub = nowTxt; }
-    else if (mid) { headline = 'ขากลับฝุ่นปานกลาง ใส่ N95 นะ'; sub = nowTxt; }
+    else if (mid) { headline = `ขากลับ${midWord(pmMax)} ใส่ N95 นะ`; sub = nowTxt; }
     else { headline = 'กลับบ้านสบายๆ นะ'; sub = 'ฟ้าโปร่ง ฝุ่นน้อย'; }
   }
   const slot = (label, time, src, h) => { const x = src.at(h) || {}; return { label, time, code: x.code ?? H.dcode, t: x.t ?? '-', p: x.p ?? 0 }; };
@@ -207,7 +209,7 @@ function buildCard(mode, H, W, AT, stops, test, air) {
   return {
     mode, greeting: mode === 'morning' ? 'อรุณสวัสดิ์' : 'ก่อนกลับบ้าน',
     dateLabel: `${TH_DAY[now.getUTCDay()]} ${now.getUTCDate()} ${TH_MON[now.getUTCMonth()]}`,
-    scene: rain ? 'rain' : dust ? 'dust' : 'clear', mask: dust ? 'gas' : mid ? 'n95' : null, hat: festHat(now),
+    scene: rain ? 'rain' : dust ? 'dust' : 'clear', mask: maskFor(pmMax), hat: festHat(now),
     headline, sub, hi: H.hi, lo: H.lo, feels,
     air: air.aq ? { aqi: air.aq.aqi, pm: air.pmShow, note: `ฝุ่นที่${air.spot.name} · AirVisual ${new Date(new Date(air.aq.ts).getTime() + 7 * 3600e3).toISOString().slice(11, 16)}` } : { aqi: null, pm: pmMax, note: 'ฝุ่นเป็นค่าพยากรณ์ (Open-Meteo)' },
     rain: { max: rainMax, label: startLabel, hours },
