@@ -209,7 +209,7 @@ function buildCard(mode, H, W, AT, stops, test, air) {
   return {
     mode, greeting: mode === 'morning' ? 'อรุณสวัสดิ์' : 'ก่อนกลับบ้าน',
     dateLabel: `${TH_DAY[now.getUTCDay()]} ${now.getUTCDate()} ${TH_MON[now.getUTCMonth()]}`,
-    scene: rain ? 'rain' : dust ? 'dust' : 'clear', mask: maskFor(pmMax), hat: festHat(now),
+    scene: rain ? 'rain' : dust ? 'dust' : 'clear', mask: maskFor(pmMax), hat: festHat(now) || 'robe',
     headline, sub, hi: H.hi, lo: H.lo, feels,
     air: air.aq ? { aqi: air.aq.aqi, pm: air.pmShow, note: `ฝุ่นที่${air.spot.name} · AirVisual ${new Date(new Date(air.aq.ts).getTime() + 7 * 3600e3).toISOString().slice(11, 16)}` } : { aqi: null, pm: pmMax, note: 'ฝุ่นเป็นค่าพยากรณ์ (Open-Meteo)' },
     rain: { max: rainMax, label: startLabel, hours },

@@ -1,10 +1,10 @@
 /* Akard 3D scene: castle, sky, magic and Titan. Drawn on canvas layers, paused when off screen. */
-const RIG={"piv":{"head":[231.73,323.48],"armL":[180.31,380.56],"tail":[328.69,476.71],"tag":[231.68,350.15],"body":[240.0,520.78],"tip":[36.99,249.53]},"art":{"head":[0,0,678,636,59.0,40.0],"body":[682,0,586,532,94.0,282.0],"tail":[0,640,304,488,311.0,292.0],"armL":[308,640,354,420,29.0,242.0],"lid0":[666,640,366,164,136.0,179.0],"lid1":[1036,640,366,164,136.0,179.0],"lid2":[0,1132,366,164,136.0,179.0],"lid3":[370,1132,366,164,136.0,179.0],"tag":[740,1132,130,156,198.0,344.0]},"hat":{"santa":[156.0,21.0,208.0,148.0],"wizard":[155.0,23.0,181.0,133.0],"party":[208.0,16.0,77.0,125.0],"straw":[142.0,90.0,207.0,69.0],"astro":[53.0,40.0,384.0,325.0],"n95":[95.0,228.0,286.0,95.0],"gas":[97.0,176.0,284.0,154.0]}};
+const RIG={"piv":{"head":[231.73,323.48],"armL":[180.31,380.56],"tail":[328.69,476.71],"tag":[231.68,350.15],"body":[240.0,520.78],"tip":[36.99,249.53]},"art":{"head":[0,0,678,636,59.0,40.0],"body":[682,0,586,532,94.0,282.0],"tail":[0,640,304,488,311.0,292.0],"armL":[308,640,354,420,29.0,242.0],"lid0":[666,640,366,164,136.0,179.0],"lid1":[1036,640,366,164,136.0,179.0],"lid2":[0,1132,366,164,136.0,179.0],"lid3":[370,1132,366,164,136.0,179.0],"tag":[740,1132,130,156,198.0,344.0]},"hat":{"santa":[156.0,21.0,208.0,148.0],"wizard":[155.0,23.0,181.0,133.0],"party":[208.0,16.0,77.0,125.0],"straw":[142.0,90.0,207.0,69.0],"astro":[53.0,40.0,384.0,325.0],"n95":[95.0,228.0,286.0,95.0],"gas":[97.0,176.0,284.0,154.0],"robe":[131.0,34.0,228.0,128.0]},"robe":{"body":[0,0,602,540,90.0,279.0],"armL":[606,0,348,448,29.0,242.0],"neck":[0,544,414,122,137.0,315.0]}};
 class Scene {
   constructor() {
     const $ = i => document.getElementById(i); this.E = {}; ['l0','l1','l2','l3','far','back','cat','front'].forEach(k => { this.E[k] = $('s-' + k); }); this.E.scene = $('hero');
     this.ov = {}; this.on = true; this.hat = null; this.mask = null;
-    const I = this.I = {}; const im = (k, src) => { const i = new Image(); i.decoding = 'async'; i.src = src; this.E[k] = i; }; im('iP', 'titan-still.webp?v=5'); im('iT', 'titan-hd.webp?v=5'); im('iL', 'lantern.webp'); im('iS', 'star.webp'); im('iB', 'books.webp'); im('iF', 'fish.webp');
+    const I = this.I = {}; const im = (k, src) => { const i = new Image(); i.decoding = 'async'; i.src = src; this.E[k] = i; }; im('iP', 'titan-robe-still.webp?v=5'); im('iT', 'titan-hd.webp?v=5'); im('iR', 'titan-robe.webp?v=5'); this.robe = true; im('iL', 'lantern.webp'); im('iS', 'star.webp'); im('iB', 'books.webp'); im('iF', 'fish.webp');
     this.blinkAt = 2.5; this.pw = 0; this.sp = []; this.rb = [[4.2, '#FF9E1F', .18], [2, '#FFC23D', .45], [.8, '#FFF6CF', .95]]; this.th = [[2.4, '#FFB52E', .4], [.9, '#FFF6CF', .9]]; this.mx = 0; this.my = 0; this.tx = 0; this.ty = 0;
     this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const rnd = (a, b) => a + Math.random() * (b - a);
@@ -51,9 +51,10 @@ class Scene {
     const at = n => { const p = V[n]; let r = pose[n] * D, x = p[0], y = p[1] + up(p[1]); if (n === 'head' && !still) { x += 1.8 * sin(a + .8); y += .9 * sin(2 * a + .5); } return [Math.cos(r), sin(r), x, y, p]; };
     const joint = n => { const [c, s, x, y, p] = at(n); g.setTransform(K * c, K * s, -K * s, K * c, K * (x - c * p[0] + s * p[1]), K * (y - s * p[0] - c * p[1])); };
     const body = () => g.setTransform(K * (1 + b * .5), 0, 0, K * (1 + b), -K * 240 * b * .5, -K * foot * b);
-    const put = n => { const r = RIG.art[n]; g.drawImage(E.iT, r[0], r[1], r[2], r[3], r[4], r[5], r[2] / 2, r[3] / 2); };
-    if (E.iT.complete && E.iT.naturalWidth) {
-      joint('tail'); put('tail'); body(); put('body'); joint('armL'); put('armL'); joint('tag'); put('tag'); joint('head'); put('head');
+    const robe = this.robe && E.iR.complete && E.iR.naturalWidth > 0, wait = this.robe && !E.iR.complete; // the robe has its own body, sleeve and scarf
+    const put = (n, R) => { const r = (R ? RIG.robe : RIG.art)[n]; g.drawImage(R ? E.iR : E.iT, r[0], r[1], r[2], r[3], r[4], r[5], r[2] / 2, r[3] / 2); };
+    if (E.iT.complete && E.iT.naturalWidth && !wait) {
+      joint('tail'); put('tail'); body(); put('body', robe); joint('armL'); put('armL', robe); if (robe) { body(); put('neck', true); } joint('tag'); put('tag'); joint('head'); put('head');
       if (!still) { const u = t - this.blinkAt; if (u > .3) this.blinkAt = t + 2.2 + Math.random() * 3.2; else if (u > 0) put('lid' + [0, 1, 2, 3, 3, 2, 1, 0][Math.min(7, Math.floor(u / .0375))]); }
       for (const n of [this.mask, this.hat]) if (n) { const o = this.overlay(n), r = RIG.hat[n]; if (r && o.naturalWidth) g.drawImage(o, r[0], r[1], r[2], r[3]); }
     } else if (E.iP.naturalWidth) { g.setTransform(K, 0, 0, K, 0, 0); g.drawImage(E.iP, 0, 0, 480, 580); }
