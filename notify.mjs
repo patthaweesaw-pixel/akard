@@ -17,19 +17,23 @@ const r0 = Math.round;
 const band = v => v == null ? 'ไม่มีข้อมูล' : v > 75 ? 'มีผลต่อสุขภาพ' : v > 37.5 ? 'เริ่มมีผล' : v > 25 ? 'ปานกลาง' : 'ดี';
 function heatIndex(t, rh) { if (t < 27) return t; const F = t * 9 / 5 + 32; const H = -42.379 + 2.04901523 * F + 10.14333127 * rh - .22475541 * F * rh - .00683783 * F * F - .05481717 * rh * rh + .00122874 * F * F * rh + .00085282 * F * rh * rh - .00000199 * F * F * rh * rh; return (H - 32) * 5 / 9; }
 
-async function getJSON(url, tries = 3) {
+// Open-Meteo ล่มเป็นช่วงสั้นๆ ได้: ลองซ้ำห่างขึ้นเรื่อยๆ รวมไม่เกินราว 3.5 นาที (งานใน GitHub จำกัด 5 นาที)
+const WAIT = [3, 10, 20, 40, 60];
+async function getJSON(url, tries = WAIT.length + 1) {
+  let why = '';
   for (let k = 0; k < tries; k++) {
-    try { const r = await fetch(url, { headers: { 'User-Agent': 'akard-notify' } }); if (r.ok) return await r.json(); } catch (e) { }
-    await new Promise(r => setTimeout(r, 3000 * (k + 1)));
+    try { const r = await fetch(url, { headers: { 'User-Agent': 'akard-notify' }, signal: AbortSignal.timeout(15000) }); if (r.ok) return await r.json(); why = r.status; } catch (e) { why = e.name; }
+    console.error('retry', k + 1, new URL(url).host, why);
+    if (k < tries - 1) await new Promise(r => setTimeout(r, WAIT[k] * 1000));
   }
-  throw new Error('fetch failed: ' + url.split('?')[0]);
+  throw new Error(`fetch failed (${why}): ` + url.split('?')[0]);
 }
 
 async function place(p) {
   const { lat, lon } = PLACES[p];
   const W = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&hourly=temperature_2m,precipitation_probability,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,weather_code&minutely_15=precipitation&timezone=Asia%2FBangkok&past_days=3&forecast_days=2`);
   let A = null;
-  try { A = await getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5&hourly=pm2_5&timezone=Asia%2FBangkok&forecast_days=2`); } catch (e) { }
+  try { A = await getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5&hourly=pm2_5&timezone=Asia%2FBangkok&forecast_days=2`, 3); } catch (e) { }
   const H = W.hourly, D = W.daily, today = ymd(bkkNow()), di = Math.max(0, D.time.indexOf(today));
   const at = (h, day = today) => { const t = `${day}T${String(h).padStart(2, '0')}:00`; const k = H.time.indexOf(t); const a = A ? A.hourly.time.indexOf(t) : -1; return k < 0 ? null : { t: r0(H.temperature_2m[k]), p: H.precipitation_probability[k], rh: H.relative_humidity_2m[k], code: H.weather_code[k], pm: a < 0 ? null : r0(A.hourly.pm2_5[a]) }; };
   const range = (h0, h1, day = today) => { const o = []; for (let h = h0; h <= h1; h++) { const x = at(h, day); if (x) o.push({ h, ...x }); } return o; };
@@ -217,8 +221,20 @@ function buildCard(mode, H, W, AT, stops, test, air) {
   };
 }
 
+// พยากรณ์ดึงไม่ได้จริงๆ: ส่งค่าฝุ่นจาก AirVisual ไปก่อน จะได้รู้ว่าต้องใส่หน้ากากไหม
+async function dustOnly() {
+  const mode = process.env.MODE || (bkkNow().getUTCHours() < 12 ? 'morning' : 'evening'), p = mode === 'morning' ? HOME : WORK;
+  let a = await airNow(p); if (a && !(Date.now() - new Date(a.ts) < 4 * 3600e3)) a = null;
+  const pm = realPm(a), m = maskFor(pm);
+  const title = pm == null ? 'Titan: วันนี้ดูฟ้าไม่ได้' : m === 'gas' ? `😷 ${pm > 75 ? 'ฝุ่นหนักมาก เลี่ยงอยู่กลางแจ้ง' : 'ฝุ่นเยอะ ใส่หน้ากาก'}นะเมี้ยว` : m ? `😷 ${midWord(pm)} ใส่ N95 นะเมี้ยว` : '✨ ตอนนี้ฝุ่นยังไม่เยอะนะเมี้ยว';
+  const message = [a ? `😷 ฝุ่นตอนนี้ที่${PLACES[p].name} ${pm != null ? `${dot(pm)} PM2.5 ${pm} · ` : ''}AQI ${a.aqi}` : null, '⛅ ดึงพยากรณ์ฝนไม่ได้ชั่วคราว แตะเพื่อดูในแอปนะเมี้ยว'].filter(Boolean).join('\n');
+  if (DRY) { console.log(title + '\n' + message); return true; }
+  const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: TOPIC, title, message, priority: pm > 75 ? 5 : 4, click: APP }) });
+  console.log('ntfy dust only', r.status); return r.ok;
+}
+
 main().catch(async e => {
   console.error('failed:', e.message);
-  if (!DRY) await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: TOPIC, title: 'Titan: วันนี้ดูฟ้าไม่ได้', message: 'ดึงข้อมูลอากาศไม่สำเร็จ แตะเพื่อเปิดแอป Akard ดูเองนะเมี้ยว', tags: ['cat'], click: APP }) }).catch(() => { });
-  process.exit(1);
+  const ok = await dustOnly().catch(() => false);
+  process.exit(ok ? 0 : 1);
 });
